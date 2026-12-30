@@ -62,3 +62,5 @@
 .no-create :is(a[href="/new"], a[href="/drafts"], [data-create]), .no-reply [data-reply], .no-accounts a[href="/accounts"], .no-brands :is(a[href="/brands/new"], a[href^="/brands/kit"]) { display: none !important; }
 .watching { --bar: 48px; } .u.w .top { top: var(--bar, 0px); } .watching .u.q { height: calc(100dvh - var(--bar)); } .watching .u.w { min-height: calc(100vh - var(--bar)); }
 @media (min-width: 861px) { .no-brands .u.w .menu a[href="/brands"], .no-brands .u.w .menu.down hr { display: none; } }
+/* A user's sidebar floats (SideNav.vue), so the page around it is one quiet surface. */
+@media (min-width: 861px) { .u.w:has(> .side.bar) { background: #F4F5F8; } .u.w:has(> .side.bar) .top { background: rgba(244,245,248,.92); backdrop-filter: blur(10px); } }

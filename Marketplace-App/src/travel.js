@@ -14,7 +14,7 @@ export const small = window.matchMedia('(max-width: 860px)')
 /** The bars at the bottom: one for users, one for the admin. A tab stays lit on the pages in `holds`. */
 const BARS = [
 	[{ to: '/home', icon: 'home', label: 'Home' }, { to: '/calendar', icon: 'calendar', label: 'Calendar', holds: ['/drafts'] }, { to: '/new', make: true, label: 'Create' }, { to: '/results', icon: 'results', label: 'Insights', holds: ['/comments'] }, { to: '/menu', icon: 'profile', label: 'Profile', holds: ['/accounts', '/brands', '/team', '/plan'] }],
-	[{ to: '/admin', icon: 'home', label: 'Overview', only: true }, { to: '/admin/templates', icon: 'templates', label: 'Templates', holds: ['/admin/template'] }, { to: '/admin/new', make: true, label: 'Design' }, { to: '/admin/audiences', icon: 'audience', label: 'Audiences' }, { to: '/admin/more', icon: 'profile', label: 'More', holds: ['/admin/users', '/admin/apps', '/admin/plans', '/admin/brands', '/admin/settings'] }]
+	[{ to: '/admin', icon: 'home', label: 'Overview', only: true }, { to: '/admin/templates', icon: 'templates', label: 'Templates', holds: ['/admin/template'] }, { to: '/admin/new', make: true, label: 'Design' }, { to: '/admin/audiences', icon: 'audience', label: 'Audiences' }, { to: '/admin/more', icon: 'more', label: 'More', holds: ['/admin/users', '/admin/apps', '/admin/plans', '/admin/brands', '/admin/settings'] }]
 ]
 /** Those who may not make posts have no Create tab. */
 export const barOf = (path) => BARS[+path.startsWith('/admin')].filter((tab) => tab.to !== '/new' || can('create'))

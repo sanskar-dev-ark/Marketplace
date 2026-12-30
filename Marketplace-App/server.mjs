@@ -102,7 +102,10 @@ const server = createServer(async (request, response) => {
 	}
 	const file = PAGES.has(path) ? 'index.html' : path.slice(1)
 	if (request.method !== 'GET' || !FILES.has(file)) return send(404, '.txt', 'Not found')
-	send(200, extname(file), await readFile(here('dist/' + file)))
+	// A new build can take a file away while this runs.
+	const body = await readFile(here('dist/' + file)).catch(() => null)
+	if (body) send(200, extname(file), body)
+	else send(404, '.txt', 'Not found')
 })
 for (const host of new Set(['127.0.0.1', '::1', ...(HOST === 'localhost' ? [] : [HOST])])) createServer(server.listeners('request')[0]).listen(PORT, host)
 console.log(`Open ${ORIGIN}`)

@@ -32,7 +32,7 @@ import Num from '../parts/Num.vue'
 import Phone from '../parts/Phone.vue'
 import Spread from '../parts/Spread.vue'
 loadLibrary()
-const QUICK = [{ to: '/admin/new', icon: 'wand', label: 'Design', tone: 'a' }, { to: '/admin/audiences?new=1', icon: 'team', label: 'Audience', tone: 'c' }, { to: '/admin/users', icon: 'profile', label: 'Users', tone: 'd' }, { to: '/home', icon: 'eye', label: 'As a user', tone: 'b' }]
+const QUICK = [{ to: '/admin/new', icon: 'wand', label: 'Design', tone: 'a' }, { to: '/admin/audiences?new=1', icon: 'team', label: 'Audience', tone: 'c' }, { to: '/admin/users', icon: 'profile', label: 'Users', tone: 'd' }, { to: '/admin/plans', icon: 'star', label: 'Plans', tone: 'b' }]
 </script>
 
 <style scoped>

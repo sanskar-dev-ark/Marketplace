@@ -24,6 +24,8 @@
 		<template v-else-if="name === 'templates'"><rect v-for="([x, y], i) in [[3, 3], [14, 3], [14, 14], [3, 14]]" :key="i" class="tile" :style="{ animationDelay: i * 80 + 'ms', transformOrigin: `${x + 3.5}px ${y + 3.5}px` }" :x="x" :y="y" width="7" height="7" rx="1.8" /></template>
 		<!-- The second person steps out from behind the first. -->
 		<template v-else-if="name === 'audience'"><g class="first"><circle cx="9" cy="8" r="3.500" /><path d="M2.500 20c.5-4 3-6 6.500-6s6 2 6.500 6" /></g><path class="second" d="M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.500c2 .8 3.200 2.700 3.500 5.500" /></template>
+		<!-- The three dots hop, one after the other. -->
+		<template v-else-if="name === 'more'"><circle v-for="n in 3" :key="n" class="dot" :style="{ animationDelay: (n - 1) * 90 + 'ms' }" :cx="7 * n - 2" cy="12" :r="bold ? 2.3 : 2" fill="currentColor" stroke="none" /></template>
 		<!-- The person ducks, pops back up and nods hello. -->
 		<g v-else class="person">
 			<path class="body" d="M4 21c.6-4.4 3.7-7 8-7s7.4 2.6 8 7" />
@@ -68,6 +70,7 @@ defineProps({ name: String, bold: Boolean, play: Boolean })
 .play .head { transform-origin: 12px 12px; animation: head .8s cubic-bezier(.3, .7, .3, 1); }
 @keyframes body { 0% { transform: none; } 18% { transform: translateY(2px); } 42% { transform: translateY(-1.5px); } 62%, 100% { transform: none; } }
 @keyframes head { 0% { transform: none; } 18% { transform: translateY(3.5px) scale(1.08, .92); } 42% { transform: translateY(-2.5px) scale(.96, 1.05); } 62% { transform: translate(1.2px, .8px) rotate(14deg); } 80% { transform: translate(-.6px, 0) rotate(-6deg); } 100% { transform: none; } }
+.play .dot { animation: dot .5s cubic-bezier(.3, .7, .3, 1) backwards; } @keyframes dot { 40% { transform: translateY(-6px); } 72% { transform: translateY(1.5px); } }
 .play .tile { animation: tile .5s cubic-bezier(.3, .7, .3, 1) backwards; } @keyframes tile { 40% { transform: scale(.7) rotate(-14deg); } 70% { transform: scale(1.14) rotate(5deg); } }
 .play .first { transform-origin: 9px 20px; animation: first .7s cubic-bezier(.3, .7, .3, 1); } .play .second { animation: second .7s cubic-bezier(.3, .7, .3, 1); } @keyframes first { 35% { transform: scale(1.06, .92); } 60% { transform: scale(.97, 1.05); } } @keyframes second { 0%, 15% { transform: translateX(-6px); opacity: 0; } 60% { transform: translateX(1.5px); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .play, .play * { animation: none !important; } }

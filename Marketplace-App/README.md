@@ -12,6 +12,7 @@ There is no sign-in yet: everyone who opens it is the same user. Use sample data
 - `src/routes.js`: every address, with its web screen and its phone screen
 - `src/screens/`: P = website and web app, Q = phone, S = admin, T = admin on a phone
 - `src/parts/`: the menu, the phone's tab bar, icons, the posts' artwork
+- `src/parts/TabBar.vue`, `src/parts/SideTabs.vue`: the phone's bottom bar, and the same places standing up in the web's sidebar. Both read them from `src/travel.js`
 - `src/motion.js`, `src/parts/Num.vue`: rolling numbers (`<Num :v>`), filling bars and drawn graphs (`v-fill`), and the bottom bar's tap
 - `src/store.js`: everything the screens show, kept in this browser and shared between its tabs
 - `src/sync.js`: saves brands and posts to the API and brings back what is there
