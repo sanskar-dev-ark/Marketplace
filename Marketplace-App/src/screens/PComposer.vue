@@ -13,7 +13,7 @@
 						<div class="head" style="margin-bottom: 12px"><h2>Design</h2><span style="display: flex; gap: 2px"><button type="button" class="btn quiet icon" aria-label="Undo" :disabled="!canUndo" @click="undo"><Icon name="undo" /></button><button type="button" class="btn quiet icon" aria-label="Redo" :disabled="!canRedo" @click="redo"><Icon name="redo" /></button><a href="/new" class="btn quiet blue">Replace</a></span></div>
 						<div class="duo"><div class="pair"><Design v-if="d.src !== undefined" :d="d" style="width: 300px; flex: none; align-self: flex-start; border-radius: 12px" /><Stage v-else :key="draft.key" ref="stage" :d="d" plain tall="var(--tall)" class="beside" :edit="change" :may="may" @photo="photo" @add="ui.adding = true" /><DesignTools :on="stage" style="flex: 1 1 290px; min-width: 0" /></div></div>
 					</section>
-					<section class="card box"><CaptionBox /></section><section class="card box"><PostTo /></section><section class="card box"><WhenBox /></section>
+					<section class="card box"><CaptionBox /></section><section class="card box"><PostTo /></section><section class="card box"><WhenBox /><PostsLeft style="margin-top: 16px" /></section>
 				</div></main>
 				<aside aria-label="Preview" style="flex: 0 1 460px; min-width: 300px; box-sizing: border-box; background: #ECEEF3; border-left: 1px solid #E3E4E9; padding: 16px clamp(16px, 3vw, 36px) 40px"><div style="position: sticky; top: 80px"><Preview /></div></aside>
 			</div>
@@ -29,6 +29,7 @@ import Design from '../parts/Design.vue'
 import DesignTools from '../parts/DesignTools.vue'
 import Icon from '../parts/Icon.vue'
 import PostTo from '../parts/PostTo.vue'
+import PostsLeft from '../parts/PostsLeft.vue'
 import Preview from '../parts/Preview.vue'
 import Stage from '../parts/Stage.vue'
 import Web from '../parts/Web.vue'

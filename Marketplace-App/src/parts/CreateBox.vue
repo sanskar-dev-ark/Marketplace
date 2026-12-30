@@ -50,7 +50,7 @@
 		<a v-if="film && !s.busy && mine" href="/video" class="own"><ClipPic :clip="mine.clips[0]" class="pic" /><span class="grow"><b>Continue your last {{ KIND[mine.type][0] }}</b><span class="soft">{{ lengthOf(mine) }} seconds</span></span><Icon name="next" :size="20" /></a>
 		<template v-if="!s.busy && !s.made && !film">
 			<DraftStrip style="margin-top: 26px" />
-			<div style="margin: 30px 0 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px"><h2 style="font-size: 17px">Or start from a template</h2><Seg v-model="s.group" label="Kind of template" :options="GROUPS" style="display: inline-flex" class="groups" /></div>
+			<div style="margin: 30px 0 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px"><h2 style="font-size: 17px">Or start from a template</h2><Seg v-model="s.group" label="Kind of template" :options="groups" style="display: inline-flex" class="groups" /></div>
 			<div class="templates"><button v-for="t in shown" :key="t.id" type="button" :aria-pressed="s.picked.includes(t.id)" @click="pick(t.id)"><Design :d="designOf(t)" :label="t.name" /><span v-if="s.picked.includes(t.id)" class="tick">{{ s.picked.length > 1 ? s.picked.indexOf(t.id) + 1 : '✓' }}</span><span class="name">{{ t.name }}</span></button></div>
 			<div v-if="s.picked.length" class="use" :class="{ phone }"><span v-if="!phone" style="font-weight: 500">{{ s.picked.length === 1 ? '1 template selected. Select up to 3 to combine them.' : `${s.picked.length} templates selected` }}</span><button type="button" class="btn quiet end" @click="s.picked = []">Clear</button><button type="button" class="btn main" @click="usePicked">{{ s.picked.length > 1 ? `Combine ${s.picked.length} templates` : 'Use template' }}</button></div>
 		</template>
@@ -60,8 +60,9 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
 import { designOf } from '../admin'
-import { FILM_IDEAS, GROUPS, IDEAS, KIND, LENGTHS, PALETTES, SIZES, STYLES, addPhoto, addPhotos, dims, labels, listen, make, open, palette, pick, s, shown, usePicked, wordsOf } from '../create'
+import { FILM_IDEAS, IDEAS, KIND, LENGTHS, PALETTES, SIZES, STYLES, addPhoto, addPhotos, dims, groups, labels, listen, make, open, palette, pick, s, shown, usePicked, wordsOf } from '../create'
 import { calm } from '../gesture'
+import { loadShelf } from '../library'
 import { go } from '../router'
 import { brandOf } from '../store'
 import { addClips, lengthOf, mine, set, take, video } from '../video'
@@ -76,6 +77,7 @@ import VideoCard from './VideoCard.vue'
 
 const props = defineProps({ phone: Boolean })
 s.open = ''
+loadShelf()
 const brand = computed(() => brandOf())
 const OPTIONS = [['size', 'Size'], ['style', 'Style'], ['color', 'Colours'], ['many', 'How many'], ['photos', 'Add photos']]
 const film = computed(() => s.type !== 'pic')
@@ -133,14 +135,17 @@ textarea::placeholder { color: #6B707C; opacity: 1; }
 .phone .pp { position: fixed; z-index: 21; left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 82dvh; overflow-y: auto; border-radius: 28px 28px 0 0; border: 0; padding: 18px 20px max(28px, env(safe-area-inset-bottom)); }
 .phone .sizes { grid-template-columns: 1fr 1fr; } .phone .styles { grid-template-columns: repeat(3, 1fr); } .use.phone { bottom: calc(106px + env(safe-area-inset-bottom)); padding: 10px; border: 0; border-radius: 24px; } .use.phone .main { flex: 1; }
 /* On the phone the box is alive: a light runs around it while a post is being written or made. */
-.phone.ask { position: relative; padding: 18px; border: 0; border-radius: 26px; box-shadow: var(--lift); } .phone textarea { color: #0D1533; font-size: 18px; } .phone .opts { border-color: #E3EBFF; }
+.phone.ask { position: relative; padding: 16px; border-radius: 26px; box-shadow: var(--lift); } .phone textarea { color: #0D1533; font-size: 18px; } .phone .opts { border-color: #E3EBFF; }
 .phone .opt { min-height: 44px; border: 0; border-radius: 15px; background: #EAF0FF; color: #1B2C6B; font-weight: 600; transition: transform .22s cubic-bezier(.3, 1.8, .5, 1); } .phone .opt:active { transform: scale(.93); } .phone .opt[aria-expanded="true"] { background: #C9D8FF; } .phone .opt.live { background: #FEECEA; }
 :global(.u.q a.own) { border: 0; box-shadow: var(--lift); } :global(.u.q .own) { border-radius: 22px; }
 .ideas.phone { flex-wrap: nowrap; margin-inline: -20px; padding: 4px 20px 12px; overflow-x: auto; scrollbar-width: none; } .ideas.phone > * { flex: none; }
 .phone .go { min-height: 52px; border-radius: 17px; }
 @property --turn { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-.phone.ask::before { content: ''; position: absolute; z-index: -1; inset: -2.5px; border-radius: 28.5px; background: conic-gradient(from var(--turn), #2152F3, #5CC8FF, #FFD23F, #2152F3 70%); opacity: 0; transition: opacity .3s; } .phone.ask { z-index: 0; background: #fff; background-clip: padding-box; } .phone.ask:focus-within::before { opacity: 1; } .phone.ask:has(.pp) { z-index: auto; }
-@media (prefers-reduced-motion: no-preference) { .phone.ask:focus-within::before { animation: around 3.2s linear infinite; } @keyframes around { to { --turn: 360deg; } } }
+.phone.ask { z-index: 0; border: 2.5px solid transparent; background: #fff; } .phone.ask:has(.pp) { z-index: auto; }
+/* The light is only in the border: the white part lies over it, so nothing can come between the words and the white. */
+.phone.ask:focus-within { border-color: transparent; background: linear-gradient(#fff, #fff) padding-box, conic-gradient(from var(--turn), #2152F3, #5CC8FF, #FFD23F, #2152F3 70%) border-box; }
+.phone.ask > .soft { color: #1B2C6B; font-weight: 600 !important; } .phone textarea::placeholder { color: #4A5478; }
+@media (prefers-reduced-motion: no-preference) { .phone.ask:focus-within { animation: around 3.2s linear infinite; } @keyframes around { to { --turn: 360deg; } } }
 :global(.u.q .templates) { gap: 20px 14px; } :global(.u.q .templates button) { transition: transform .25s cubic-bezier(.3, 1.8, .5, 1); font-weight: 600; } :global(.u.q .templates button:active) { transform: scale(.95); } :global(.u.q .templates svg) { border-radius: 20px; box-shadow: 0 12px 22px -14px rgba(11,31,107,.6); } :global(.u.q .skl) { border-radius: 20px; background: linear-gradient(110deg, #DCE6FF 30%, #F6F9FF 50%, #DCE6FF 70%) 0 0 / 220% 100%; }
 @media (prefers-reduced-motion: no-preference) { :global(.u.q .skl) { animation: shine 1.3s linear infinite !important; } @keyframes shine { from { background-position: 160% 0; } to { background-position: -60% 0; } } }
 .groups { font-size: 14px; } :global(.u.q .groups) { width: 100%; } :global(.u.q .groups button) { flex: none; min-height: 38px; padding: 0 12px; }

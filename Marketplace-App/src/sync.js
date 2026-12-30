@@ -1,7 +1,7 @@
 // Saves brands and posts to the Marketplace API, and brings back what is there: from another device, or after a post went out.
 import { reactive } from 'vue'
 import { all, user } from './api'
-import { NETWORKS } from './accounts'
+import { NETWORKS, sending } from './accounts'
 import { draw } from './design'
 import { toAddress, toBlob, toJpeg } from './images'
 import { blankBrand, brandOf, dateOf, db, isoDay, newId } from './store'
@@ -42,10 +42,13 @@ async function fetchPicture(url) {
 /* ---------- posts ---------- */
 /** Saves a post there; `action` is draft, schedule or now. Its picture is drawn here, so what goes out is what was on screen. */
 export async function savePost(post, action) {
+	// A draft remembers every network. What is sent goes only to accounts the API can post to; with none of those it stays a sample here.
+	const nets = action === 'draft' ? post.nets : sending(post)
+	if (!nets.length && action !== 'draft') return keepSample(post, action)
 	const brand = brandOf(post)
 	if (!brand.kit) await saveBrand(brand)
 	const media = await upload(await toAddress(await toJpeg(draw(post.design, brand))), false)
-	const body = { action, caption: post.caption, networks: post.nets.map(api), brandKitId: brand.kit, design: { background: { type: 'picture', src: 'media:' + media, color: 'primary', color2: 'secondary', angle: 45, scrim: 0 }, elements: [] }, ...(action === 'schedule' && { scheduledAt: dateOf(post.day, post.time).toISOString() }) }
+	const body = { action, caption: post.caption, networks: nets.map(api), brandKitId: brand.kit, design: { background: { type: 'picture', src: 'media:' + media, color: 'primary', color2: 'secondary', angle: 45, scrim: 0 }, elements: [] }, ...(action === 'schedule' && { scheduledAt: dateOf(post.day, post.time).toISOString() }) }
 	try {
 		const saved = post.remote ? await user.put('/posts/' + post.remote, body) : await user.post('/posts', body)
 		take(post, saved)
@@ -53,6 +56,11 @@ export async function savePost(post, action) {
 	// The picture of the version before this one is not needed any more.
 	if (post.media) user.remove('/media/' + post.media).catch(() => {})
 	post.media = media
+}
+function keepSample(post, action) {
+	if (post.remote) { db.gone = [...(db.gone ?? []), post.remote]; user.remove('/posts/' + post.remote).catch(() => {}) }
+	const now = new Date()
+	Object.assign(post, { remote: 0, media: 0, sample: true, results: {}, status: action === 'now' ? 'done' : 'sched' }, action === 'now' && { day: isoDay(now), time: time(now) })
 }
 export const removePost = (post) => (post.remote ? user.remove('/posts/' + post.remote) : null)
 export async function retryPost(post) { take(post, await user.post(`/posts/${post.remote}/retry`)); await pullPosts() }

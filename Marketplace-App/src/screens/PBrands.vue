@@ -32,7 +32,7 @@
 import { nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import { previews, useKit } from '../brands'
-import { networks } from '../accounts'
+import { accountsFor } from '../accounts'
 import { db, useBrand } from '../store'
 import BrandMark from '../parts/BrandMark.vue'
 import Design from '../parts/Design.vue'
@@ -45,7 +45,7 @@ const k = useKit()
 const s = k.s
 const add = () => { k.pick(''); nextTick(() => document.getElementById('kit-name')?.focus()) }
 if (route.path === '/brands/new') add(); else k.pick(route.query.id ?? db.cur)
-const note = (b) => { const n = db.posts.filter((p) => p.brand === b.id).length; const on = networks.value.filter((x) => x.on).length; return `${n} post${n === 1 ? '' : 's'}, ${on} account${on === 1 ? '' : 's'}` }
+const note = (b) => { const n = db.posts.filter((p) => p.brand === b.id).length; const on = accountsFor(b.id).length; return `${n} post${n === 1 ? '' : 's'}, ${on} account${on === 1 ? '' : 's'}` }
 </script>
 
 <style scoped>

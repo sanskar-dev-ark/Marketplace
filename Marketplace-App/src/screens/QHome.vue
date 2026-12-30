@@ -1,9 +1,9 @@
 <template>
 	<Phone>
-		<template #head><a href="/brands" aria-label="Switch brand" class="brand"><BrandMark :brand="brand" :size="40" /><h1>{{ brand.name || 'New brand' }}</h1><Icon name="updown" :size="18" /></a><Bell phone /><a href="/menu" aria-label="Your account" class="me">{{ initials(db.me.name) }}</a></template>
+		<template #head><a href="/brands" aria-label="Switch brand" class="brand"><BrandMark :brand="brand" :size="40" /><h1>{{ brand.name || 'New brand' }}</h1><Icon name="updown" :size="18" /></a><Bell phone /><a href="/menu" aria-label="Your account" class="me">{{ initials(self.name) }}</a></template>
 		<template #hero>
-			<p class="hello">{{ hello }}, {{ db.me.name.split(' ')[0] }}</p>
-			<p class="big">{{ next.length ? `${nextUp.length} post${nextUp.length === 1 ? ' is' : 's are'} ready to go` : 'What will you share next?' }}</p>
+			<p class="hello">{{ hello }}, {{ self.name.split(/[ @]/)[0] }}</p>
+			<p class="big">{{ next.length ? `${nextUp.length} post${nextUp.length === 1 ? ' is' : 's are'} ready to go` : can('create') ? 'What will you share next?' : 'Nothing is scheduled yet' }}</p>
 			<Deck v-if="next.length" :posts="next" />
 			<a v-else href="/new" class="btn first"><Icon name="plus" :size="20" bold />Create a post</a>
 		</template>
@@ -25,7 +25,7 @@ import { loadOnce } from '../accounts'
 import { monday } from '../calendar'
 import { drafts } from '../drafts'
 import { NAMES, best, inWindow, line, num, stat, totals } from '../insights'
-import { DAYS, addDays, brandOf, clock, db, initials, longDay, nextUp, posts, today } from '../store'
+import { DAYS, addDays, brandOf, can, clock, initials, longDay, nextUp, posts, self, today } from '../store'
 import Bell from '../parts/Bell.vue'
 import BrandMark from '../parts/BrandMark.vue'
 import Chart from '../parts/Chart.vue'
@@ -45,7 +45,7 @@ const all = computed(() => totals())
 const next = computed(() => nextUp.value.slice(0, 5))
 const hello = computed(() => { const h = clock.now.getHours(); return h < 5 ? 'Hello' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' })
 const week = computed(() => Array.from({ length: 7 }, (_, i) => { const day = addDays(monday(today.value), i), on = posts.value.filter((p) => p.day === day); return { day, post: on[0], n: on.length } }))
-const QUICK = [{ to: '/new', icon: 'wand', label: 'Create', tone: 'a' }, { to: '/drafts', icon: 'pen', label: 'Drafts', tone: 'b', n: () => drafts.value.length }, { to: '/results', icon: 'results', label: 'Insights', tone: 'c' }, { to: '/accounts', icon: 'accounts', label: 'Accounts', tone: 'd' }]
+const QUICK = [can('create') && { to: '/new', icon: 'wand', label: 'Create', tone: 'a' }, can('create') && { to: '/drafts', icon: 'pen', label: 'Drafts', tone: 'b', n: () => drafts.value.length }, { to: '/results', icon: 'results', label: 'Insights', tone: 'c' }, can('accounts') ? { to: '/accounts', icon: 'accounts', label: 'Accounts', tone: 'd' } : { to: '/comments', icon: 'comments', label: 'Comments', tone: 'd' }, !can('create') && { to: '/calendar', icon: 'calendar', label: 'Calendar', tone: 'a' }].filter(Boolean)
 </script>
 
 <style scoped>
@@ -54,7 +54,7 @@ const QUICK = [{ to: '/new', icon: 'wand', label: 'Create', tone: 'a' }, { to: '
 .hello { margin: 4px 0 0; font-size: 16px; color: #DCE6FF; } .big { margin: 0 0 16px; font: 700 28px/1.15 var(--display); letter-spacing: -.03em; }
 .first { background: #fff; color: #2152F3 !important; border: 0; margin: 4px 0 14px; }
 .notes:empty, .notes:not(:has(*)) { display: none; } .notes { display: grid; gap: 10px; margin-bottom: 18px; }
-.quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .quick a { display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; } .quick span { position: relative; width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; border-radius: 22px; transition: transform .3s cubic-bezier(.3, 1.8, .5, 1); } .quick a:active span { transform: scale(.88) rotate(-4deg); }
+.quick { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; } .quick a { display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; } .quick span { position: relative; width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; border-radius: 22px; transition: transform .3s cubic-bezier(.3, 1.8, .5, 1); } .quick a:active span { transform: scale(.88) rotate(-4deg); }
 .a { background: #2152F3; color: #fff; } .b { background: #FFE99A; color: #5C4300; } .c { background: #FFD9DF; color: #9C1238; } .d { background: #C9F2EA; color: #0A5A4C; } .quick b { position: absolute; right: -5px; top: -5px; min-width: 22px; height: 22px; box-sizing: border-box; padding: 0 5px; border: 2px solid #F1F5FF; border-radius: 99px; background: #0B1F6B; color: #fff; font-size: 12px; line-height: 18px; text-align: center; }
 .more { font-size: 15px; padding: 10px 0; }
 /* A ring like a story's: blue where something is still to go out, grey where it is done, dashed where the day is free. */

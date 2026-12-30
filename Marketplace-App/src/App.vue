@@ -1,5 +1,5 @@
 <template>
-	<div @click="follow"><component :is="screen" v-if="screen" :key="route.path" /><Transition name="rise"><div v-if="question.open" class="u"><Ask :key="question.open.title" :q="question.open" /></div></Transition><Toast /></div>
+	<div :class="{ 'no-create': !can('create'), 'no-reply': !can('reply'), 'no-accounts': !can('accounts'), 'no-brands': !can('brands'), watching: seeing.id }" @click="follow"><SeeingBar v-if="seeing.id" /><component :is="screen" v-if="screen" :key="route.path + seeing.id" /><Transition name="rise"><div v-if="question.open" class="u"><Ask :key="question.open.title" :q="question.open" /></div></Transition><Toast /></div>
 </template>
 
 <script setup>
@@ -8,8 +8,10 @@ import { useRoute } from 'vue-router'
 import { question } from './confirm'
 import './editor' // asks about unsaved work, from whatever page the app is opened on
 import Ask from './parts/Ask.vue'
+import SeeingBar from './parts/SeeingBar.vue'
 import Toast from './parts/Toast.vue'
 import { go } from './router'
+import { can, seeing } from './store'
 import { press, screenOf, small } from './travel'
 
 const route = useRoute()

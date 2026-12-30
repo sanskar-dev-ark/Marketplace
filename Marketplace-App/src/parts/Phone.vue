@@ -18,16 +18,17 @@ import { useRoute } from 'vue-router'
 import { plan } from '../drafts'
 import { buzz, calm, follow } from '../gesture'
 import { go } from '../router'
-import { TABS } from '../travel'
+import { tabsOf } from '../travel'
 import Icon from './Icon.vue'
 import Plan from './Plan.vue'
 import TabBar from './TabBar.vue'
 const props = defineProps({ title: String, back: String })
 const page = ref()
-const tab = TABS.indexOf(useRoute().path)
+const path = useRoute().path, tabs = tabsOf(path)
+const tab = tabs.indexOf(path)
 // Anything that is swiped or scrolled sideways itself keeps its own movement.
 const free = (el) => { for (let x = el; x && x !== page.value; x = x.parentElement) if (x.matches('[data-swipe], [role="dialog"], input, textarea, select') || (x.scrollWidth > x.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(x).overflowX))) return false; return true }
-const next = (d) => (tab >= 0 ? TABS[tab + (d < 0 ? 1 : -1)] : d > 0 ? props.back : '')
+const next = (d) => (tab >= 0 ? tabs[tab + (d < 0 ? 1 : -1)] : d > 0 ? props.back : '')
 let stop
 onMounted(() => {
 	const el = page.value

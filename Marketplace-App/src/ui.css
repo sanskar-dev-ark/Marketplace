@@ -1,6 +1,6 @@
 /* The design's own pieces, for the screens that are drawn from data. `.q` is the phone's larger size. */
 .u { font: 400 14px/1.5 'Geist', 'Inter', system-ui, sans-serif; color: #101114; -webkit-font-smoothing: antialiased; }
-.u.w { min-height: 100vh; display: flex; background: #fff; }
+.u.w { --display: 'Bricolage Grotesque', 'Geist', system-ui, sans-serif; min-height: 100vh; display: flex; background: #fff; }
 .u.w > .page { flex: 1; min-width: 0; display: flex; flex-direction: column; background: #F4F5F8; }
 .u.w .top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; min-height: 64px; box-sizing: border-box; padding: 12px clamp(16px, 2.5vw, 28px); border-bottom: 1px solid #E3E4E9; background: #fff; position: sticky; top: 0; z-index: 3; }
 .u.w .top h1 { margin: 0; font-size: 21px; font-weight: 600; letter-spacing: -.02em; }
@@ -57,3 +57,8 @@
 @media (max-width: 860px) { .u .hidem { display: none !important; } }
 
 @media (max-width: 860px) { .u.w { flex-direction: column; } .u.w > .page { flex: 1 0 auto; } .u.w aside:not(.side), .u.w .page nav, .u.w .page > div > section { flex: 1 1 100% !important; min-width: 0 !important; border-left: 0 !important; border-right: 0 !important; } }
+
+/* ---------- what a role may not do is not shown (see `can` in store.js and SeeingBar.vue) ---------- */
+.no-create :is(a[href="/new"], a[href="/drafts"], [data-create]), .no-reply [data-reply], .no-accounts a[href="/accounts"], .no-brands :is(a[href="/brands/new"], a[href^="/brands/kit"]) { display: none !important; }
+.watching { --bar: 48px; } .u.w .top { top: var(--bar, 0px); } .watching .u.q { height: calc(100dvh - var(--bar)); } .watching .u.w { min-height: calc(100vh - var(--bar)); }
+@media (min-width: 861px) { .no-brands .u.w .menu a[href="/brands"], .no-brands .u.w .menu.down hr { display: none; } }

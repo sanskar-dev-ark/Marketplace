@@ -13,6 +13,7 @@
 <script setup>
 import { ref } from 'vue'
 import { go } from '../router'
+import { isContact } from '../signup'
 import { db } from '../store'
 const who = ref(db.me.email)
 const code = ref('')
@@ -20,8 +21,9 @@ const sent = ref(false)
 const error = ref('')
 function next() {
 	const x = who.value.trim()
-	if (!sent.value) { if (/^\S+@\S+\.\S+$/.test(x) || /^\d{7,15}$/.test(x.replace(/[\s()+-]/g, ''))) sent.value = true; else error.value = 'Enter an email or phone number'; return }
+	if (!sent.value) { if (isContact(x)) sent.value = true; else error.value = 'Enter an email or phone number'; return }
 	if (!/^\d{6}$/.test(code.value)) { error.value = 'Enter 6 digits'; return }
+	Object.assign(db, { from: '' })
 	db.me.email = x
 	go('/home')
 }

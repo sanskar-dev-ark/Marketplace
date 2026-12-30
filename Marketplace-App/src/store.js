@@ -67,7 +67,8 @@ function sample() {
 		comments: C.map(([k, who, net, text, minutes, reply, stars = 0, state = 'new'], i) => ({ id: 'c' + i, brand: 'northside', post: k && 'northside-' + k, who, net, text, at: Date.now() - minutes * 6e4, reply, stars, state })),
 		me: { name: 'Asha Rao', email: 'asha@northsideclub.example' },
 		team: [{ id: 'a', n: 'Asha Rao', e: 'asha@northsideclub.example', r: 'owner', b: ['northside', 'harbour'], me: true }, { id: 's', n: 'Sam Lee', e: 'sam@northsideclub.example', r: 'admin', b: ['northside', 'harbour'] }, { id: 'l', n: 'Leena Shah', e: 'leena@northsideclub.example', r: 'editor', b: ['northside'] }, { id: 'n', n: 'noor@northsideclub.example', e: '', r: 'viewer', b: ['harbour'], w: true }],
-		draft: null, create: null, video: null, screens: {}
+		accounts: [['fb', 'Northside Juniors'], ['ig', '@northside.events'], ['ig', '@northside.cafe']].map(([n, name], i) => ({ id: `${n}:s${i}`, n, name, real: false, brands: ['northside'] })),
+		draft: null, create: null, video: null, from: '', screens: {}
 	}
 }
 
@@ -104,6 +105,7 @@ async function read() {
 export async function start() {
 	shelf = await open()
 	if (shelf) await read()
+	incoming = false // nothing watches yet, so the first change made here must be kept
 	watch(db, () => { if (incoming) { incoming = false; return } clearTimeout(timer); timer = setTimeout(keep, 250) }, { deep: true })
 	others?.addEventListener('message', () => { if (!timer) read() })
 	const leaving = () => { if (timer) keep() }
@@ -119,9 +121,21 @@ export const dropFile = (id) => (shelf ? deal('readwrite', (s) => s.delete('file
 /** Back to the sample business, on this device. */
 export function startOver() { Object.assign(db, sample()) }
 
+/* ---------- who may do what ---------- */
+const CAN = { owner: ['create', 'reply', 'accounts', 'brands', 'team', 'plan'], admin: ['create', 'reply', 'accounts', 'brands', 'team'], editor: ['create', 'reply'], viewer: [] }
+export const ROLE = { owner: 'Owner', admin: 'Admin', editor: 'Editor', viewer: 'Viewer' }
+/** The owner can look at the app the way one person of the team sees it: `id` is that person. */
+export const seeing = reactive({ id: '' })
+export const person = computed(() => db.team.find((p) => p.id === seeing.id) ?? db.team.find((p) => p.me))
+/** Who is using the app, as its menus show it. */
+export const self = computed(() => (seeing.id && person.value ? { name: person.value.n, email: person.value.e || person.value.n } : db.me))
+export const can = (what) => !person.value || (CAN[person.value.r] ?? []).includes(what)
+/** The brands this person may open. */
+export const myBrands = computed(() => { const p = person.value; return !p || p.me || p.r === 'owner' ? db.brands : db.brands.filter((b) => p.b.includes(b.id)) })
+
 /* ---------- brands ---------- */
 export const brandById = (id) => db.brands.find((b) => b.id === id)
-export const brandOf = (post) => (post && brandById(post.brand)) || brandById(db.cur) || db.brands[0]
+export const brandOf = (post) => (post && brandById(post.brand)) || myBrands.value.find((b) => b.id === db.cur) || myBrands.value[0] || db.brands[0]
 export const useBrand = (id) => { db.cur = id }
 
 /* ---------- posts ---------- */
@@ -133,11 +147,11 @@ export const statusOf = (p) => (p.sample && p.status === 'sched' && dateOf(p.day
 export const STATUS = { draft: 'Draft', sched: 'Scheduled', now: 'Publishing', done: 'Posted', err: 'Failed' }
 export const nextUp = computed(() => posts.value.filter((p) => statusOf(p) === 'sched' && p.time))
 export const posted = computed(() => posts.value.filter((p) => statusOf(p) === 'done' || statusOf(p) === 'err'))
-export const canEdit = (p) => ['sched', 'draft', 'err'].includes(statusOf(p))
+export const canEdit = (p) => can('create') && ['sched', 'draft', 'err'].includes(statusOf(p))
 
 /** Opens a post, or a new design, in the editor. */
 export function edit(post) {
-	db.draft = { brand: brandById(post.brand) ? post.brand : brandOf().id, id: post.id ?? '', design: copy(post.design), caption: post.caption ?? '', nets: post.nets ? [...post.nets] : null, day: post.day ?? '', time: post.time ?? '', when: 'later', key: newId(), planned: !!(post.id && post.day), dirty: false }
+	db.draft = { brand: brandById(post.brand) ? post.brand : brandOf().id, id: post.id ?? '', design: copy(post.design), caption: post.caption ?? '', nets: post.nets ? [...post.nets] : null, to: post.to ? [...post.to] : null, day: post.day ?? '', time: post.time ?? '', when: 'later', key: newId(), planned: !!(post.id && post.day), dirty: false }
 }
 /** A caption from the design's own words. It follows the design until the person writes one. */
 export const captionOf = (design) => { const line = `${titleOf(design)}${design.sub ? (/[?!.]$/.test(titleOf(design)) ? ' ' : '. ') + design.sub : ''}`.trim(); return `${line}${/[?!.]$/.test(line) || !line ? '' : '.'}\n\n#${brandOf().name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')}`.trim() }

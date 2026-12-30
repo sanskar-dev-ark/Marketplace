@@ -3,6 +3,7 @@ import { computed, reactive, watch } from 'vue'
 import { oops, say } from './actions'
 import { fromTemplate, ink } from './design'
 import { readLogo, readPicture } from './images'
+import { room } from './plans'
 import { blankBrand, brandById, copy, db, useBrand } from './store'
 import { removeBrand, saveBrand } from './sync'
 
@@ -49,6 +50,7 @@ export function useKit() {
 		if (!name) { s.error = 'Give the brand a name.'; return false }
 		if (db.brands.some((b) => b.id !== s.id && b.name.toLowerCase() === name.toLowerCase())) { s.error = 'You already have a brand with this name.'; return false }
 		if (s.busy) return false
+		if (!brandById(s.id) && !(await room('brands'))) return false
 		s.busy = true
 		let b = brandById(s.id)
 		const added = !b

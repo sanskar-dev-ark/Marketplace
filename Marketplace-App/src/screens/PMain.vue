@@ -232,11 +232,7 @@
 					<path d="M9.500 7.500v9l7-4.500z" fill="#fff" />
 				</svg>YouTube</span>
 			<span style="display: inline-flex; align-items: center; gap: 9px; color: #101114; font-weight: 500">
-				<svg role="img" aria-label="Google" width="24" height="24" viewBox="0 0 24 24" style="flex: none">
-					<rect width="24" height="24" rx="7" fill="#1E8E3E" />
-					<rect x=".75" y=".75" width="22.500" height="22.500" rx="6.300" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.500" />
-					<text x="12" y="17.200" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">G</text>
-				</svg>Google</span>
+				<Net n="g" :size="24" />Google</span>
 		</section> <div id="create" style="width: 100%; max-width: 1200px; margin: 0 auto; padding-inline: clamp(16px, 4vw, 32px); box-sizing: border-box; padding-block: clamp(64px, 7vw, 104px); display: flex; flex-direction: column; gap: clamp(64px, 7vw, 104px)"> <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 40px 72px">
 				<div style="flex: 1 1 340px; min-width: 0">
 					<h2 style="margin: 0; font-size: clamp(28px, 3vw, 40px); line-height: 1.12; letter-spacing: -0.03em; font-weight: 600; ">Describe a post, or start from a template</h2>
@@ -414,11 +410,7 @@
 									</svg>Scheduled</span>
 							</div>
 							<div style="display: flex; align-items: center; gap: 12px; padding-top: 14px; border-top: 1px solid #E3E4E9">
-								<svg role="img" aria-label="Google" width="28" height="28" viewBox="0 0 24 24" style="flex: none">
-									<rect width="24" height="24" rx="7" fill="#1E8E3E" />
-									<rect x=".75" y=".75" width="22.500" height="22.500" rx="6.300" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.500" />
-									<text x="12" y="17.200" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">G</text>
-								</svg>
+								<Net n="g" :size="28" />
 								<div style="flex: 1; min-width: 0">
 									<div style="font-weight: 500">Google</div>
 									<div style="font-size: 13px; color: #5A5E69">Northside Club, Station Road</div>
@@ -849,6 +841,7 @@
 </template>
 
 <script setup>
+import Net from '../parts/Net.vue'
 import { Logic, useLogic } from '../logic'
 import Art from '../parts/Art.vue'
 

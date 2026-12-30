@@ -1,29 +1,36 @@
 <template>
-	<Web title="Overview"><template #top><span class="soft">{{ monthOf(today) }} {{ today.slice(0, 4) }}</span><a href="/admin/users?add=1" class="btn main end"><Icon name="plus" :size="16" />Add users</a></template>
-		<main class="wide"><div style="display: flex; flex-wrap: wrap; gap: 14px"><div v-for="[n, v] in figures" :key="n" class="card" style="flex: 1 1 190px; padding: 16px 18px"><div class="soft">{{ n }}</div><div class="big"><Num :v="v" /></div><Bar v-if="n === 'AI limit used'" :p="used" style="margin-top: 6px" /></div></div>
-			<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px"><section class="card" style="flex: 1.3 1 440px; padding: 14px 20px 8px"><div class="head" style="margin-bottom: 8px"><h2>Posts by user</h2><a href="/admin/users" class="blue">All users</a></div><a v-for="u in rows" :key="u.id" :href="`/admin/users?id=${u.id}`" class="row"><BrandMark :brand="markOf(u)" /><span style="width: 140px; font-weight: 500">{{ u.n }}</span><span class="track"><i v-fill="'width'" :style="{ width: (u.posts / Math.max(1, rows[0].posts)) * 100 + '%' }" /></span><b style="width: 28px; text-align: right"><Num :v="u.posts" /></b></a></section>
-				<div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 20px"><section class="card" style="padding: 14px 20px 8px"><h2 style="margin-bottom: 8px">Needs your help</h2><div v-for="x in help" :key="x.u.id" class="row"><BrandMark :brand="markOf(x.u)" /><div class="grow"><div style="font-weight: 500">{{ x.u.n }}</div><div class="soft">{{ x.note }}</div></div><a :href="`/admin/users?id=${x.u.id}`" class="btn">{{ x.go }}</a></div><p v-if="!help.length" class="none">Everyone is fine.</p></section>
-					<section class="card" style="padding: 14px 20px 18px"><div class="head" style="margin-bottom: 8px"><h2>Most used templates</h2><a href="/admin/templates" class="blue">All templates</a></div><div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px"><a v-for="t in best" :key="t.id" :href="`/admin/templates/new?id=${t.id}`"><Design :d="designOf(t)" :brand="house" square style="width: 100%; border-radius: 10px" /><div class="soft" style="margin-top: 6px">{{ t.posts }} posts</div></a></div></section></div></div>
-			<p class="soft" style="margin: 0">Users, limits and companies are samples until sign-in is connected.</p></main>
+	<Web title="Overview"><template #top><a href="/admin/new" class="btn main end"><Icon name="wand" :size="16" />Design a template</a></template>
+		<main class="wide">
+			<section class="hero"><i class="glow" aria-hidden="true" /><div class="grow"><p>{{ hello }}, {{ adm.me.name.split(' ')[0] }}</p><h2>{{ !lib.ready ? 'Opening the library' : live.length ? `${live.length} template${live.length === 1 ? '' : 's'} live for users` : 'Nothing is live yet' }}</h2><div class="sums"><a v-for="x in sums" :key="x.label" :href="x.to"><b><Num :v="x.n" /></b>{{ x.label }}</a></div></div><Fan v-if="fresh.length" :of="fresh" class="fan" /></section>
+			<LibState><div class="cols"><div class="col">
+				<section v-if="waiting.length" aria-label="Drafts"><div class="head"><h2>Drafts to finish</h2><a href="/admin/templates?show=draft" class="blue">See all</a></div><div class="rows"><DraftRow v-for="t in waiting.slice(0, 4)" :key="t.id" :t="t" /></div></section>
+				<section aria-label="What users see"><div class="head"><h2>What users see</h2><a href="/admin/templates?show=live" class="blue">See all</a></div><div v-if="fresh.length" class="grid"><TplCard v-for="t in fresh.slice(0, 8)" :key="t.id" :t="t" @more="more = t" /></div><p v-else class="card none">Publish a template, and it shows up here.</p></section></div>
+				<div class="col side"><section aria-label="To do"><div class="head"><h2>Worth doing next</h2></div><Advice /></section><section aria-label="Templates by audience"><div class="head"><h2>Templates by audience</h2></div><Spread /></section></div></div></LibState>
+		</main><TplMenu :t="more" @close="more = null" />
 	</Web>
 </template>
 
 <script setup>
-import { computed } from 'vue'
-import { adm, brandNamed, designOf, markOf, month, users } from '../admin'
-import { monthOf, today } from '../store'
-import Bar from '../parts/Bar.vue'
-import BrandMark from '../parts/BrandMark.vue'
-import Design from '../parts/Design.vue'
+import { ref } from 'vue'
+import { adm } from '../admin'
+import { lib, live, loadLibrary } from '../library'
+import { fresh, hello, sums, waiting } from '../overview'
+import Advice from '../parts/Advice.vue'
+import DraftRow from '../parts/DraftRow.vue'
+import Fan from '../parts/Fan.vue'
 import Icon from '../parts/Icon.vue'
+import LibState from '../parts/LibState.vue'
 import Num from '../parts/Num.vue'
+import Spread from '../parts/Spread.vue'
+import TplCard from '../parts/TplCard.vue'
+import TplMenu from '../parts/TplMenu.vue'
 import Web from '../parts/Web.vue'
-const used = computed(() => Math.round((month.value.ai / Math.max(1, month.value.lim)) * 100))
-const figures = computed(() => [['Active users', `${month.value.active} of ${adm.users.length}`], ['Posts this month', month.value.posts], ['Interactions', '9,418'], ['AI limit used', used.value + '%']])
-const rows = computed(() => [...users.value].filter((u) => u.st !== 'Invited').sort((a, b) => b.posts - a.posts).slice(0, 6))
-const help = computed(() => users.value.flatMap((u) => (u.st === 'Invited' ? [{ u, note: 'Invitation not opened yet', go: 'Open' }] : u.st === 'Active' && u.ai >= u.lim * 0.9 ? [{ u, note: 'Close to the AI limit', go: 'Raise limit' }] : [])))
-const best = computed(() => [...adm.tpl].sort((a, b) => b.posts - a.posts).slice(0, 3))
-const house = computed(() => brandNamed('northside') ?? brandNamed('nera'))
+const more = ref(null)
+loadLibrary()
 </script>
 
-<style scoped>.big { font-size: 28px; line-height: 1.3; font-weight: 600; letter-spacing: -.03em; } .row { display: flex; align-items: center; gap: 12px; min-height: 56px; border-top: 1px solid #E3E4E9; } b { font-weight: 600; } .track { flex: 1; height: 8px; border-radius: 99px; background: #ECEDF1; } .track i { display: block; height: 100%; border-radius: 99px; background: #2152F3; }</style>
+<style scoped>
+.hero { position: relative; overflow: hidden; display: flex; align-items: center; gap: 24px; padding: 26px 40px 26px 30px; border-radius: 26px; background: linear-gradient(160deg, #2152F3 30%, #1237C4); color: #fff; } .glow { position: absolute; right: -80px; top: -140px; width: 420px; height: 420px; border-radius: 50%; background: radial-gradient(circle, rgba(122,170,255,.7), transparent 68%); } .hero p { margin: 0; color: #DCE6FF; font-size: 15px; } .hero h2 { margin: 2px 0 18px; font: 700 31px/1.15 var(--display); letter-spacing: -.03em; } .grow { position: relative; }
+.sums { display: inline-grid; grid-template-columns: repeat(3, minmax(104px, 1fr)); padding: 11px 0; border-radius: 20px; background: rgba(9,30,120,.34); text-align: center; } .sums a { color: #DCE6FF; } .sums a + a { border-left: 1px solid rgba(255,255,255,.18); } .sums b { display: block; font: 700 25px/1.2 var(--display); color: #fff; } .fan { margin: 6px 26px 0 0; transform: scale(1.14); }
+.cols { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px; } .col { flex: 2.1 1 460px; min-width: 0; display: grid; gap: 22px; } .side { flex: 1 1 300px; } .head { margin-bottom: 8px; } .rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: 12px; } .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 16px; }
+</style>

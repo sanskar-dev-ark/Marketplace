@@ -4,8 +4,10 @@ import { oops, say } from './actions'
 import { designOf, library } from './admin'
 import { brandColors, fromTemplate, ink, template } from './design'
 import { readPicture } from './images'
+import { shelf, useTemplate } from './library'
 import { go } from './router'
 import { filmsFor } from './script'
+import { countAi, room } from './plans'
 import { brandOf, copy, newPost } from './store'
 
 export const SIZES = [['auto', 'Auto', 1080, 1080, []], ['1:1', 'Square', 1080, 1080, ['ig', 'fb', 'li']], ['4:5', 'Portrait', 1080, 1350, ['ig', 'fb']], ['3:4', 'Tall', 1080, 1440, ['ig']], ['9:16', 'Story, reel', 1080, 1920, ['ig', 'fb']], ['16:9', 'Wide', 1920, 1080, ['li', 'fb']], ['1.91:1', 'Link post', 1200, 628, ['li', 'fb']], ['4:3', 'Google', 1200, 900, ['g']]]
@@ -64,8 +66,10 @@ export function designsFor(text, many, seed = 0, o = { photos: [], color: -1, st
 }
 /** Several different videos, reels or stories for a description. */
 export const ideas = (o, many, seed = 0) => filmsFor({ len: 0, photos: [], style: 'auto', color: -1, name: true, ...o }, many, seed, { words: wordsOf, caption: o.text.trim() ? captionFor(o.text) : '', font: (i) => FONT[o.style] ?? ['serif', 'bold', 'modern', 'hand'][i % 4], colors: (i) => { const mix = (o.color ?? -1) === -1; const [bg, tx, ac] = palette(mix ? [0, 5, 2, 3, 6, 8, 7, 9][i % 8] : o.color); return !mix && i % 2 ? [ac, ink(ac), bg] : [bg, tx, ac] } })
-export function make(more = false) {
+export async function make(more = false) {
 	if (!s.text.trim() && !s.photos.length) { s.error = `Describe your ${s.type === 'pic' ? 'post' : KIND[s.type][0]} or add a photo first`; s.open = ''; return }
+	if (s.busy || !(await room('ai'))) return
+	countAi()
 	Object.assign(s, { busy: true, made: null, open: '', error: '', seed: more ? s.seed + 1 : 0 })
 	const type = s.type
 	const made = type === 'pic' ? designsFor(s.text, s.many, s.seed, s) : ideas(s, s.many, s.seed)
@@ -86,14 +90,20 @@ export function open(design) {
 	newPost(design, s.text.trim() ? captionFor(s.text) : '')
 	go('/post')
 }
-export const shown = computed(() => library.value.filter((t) => s.group === 'all' || t.group === s.group))
+/** The admin's published templates first, then the ones that are built into the app. */
+const stock = computed(() => [...shelf.items, ...library.value])
+export const shown = computed(() => stock.value.filter((t) => s.group === 'all' || t.group === s.group || t.type === s.group))
+/** The usual kinds, and the admin's own ones that are none of them. */
+export const groups = computed(() => [...GROUPS, ...[...new Set(shelf.items.filter((t) => !t.group && t.type).map((t) => t.type))].slice(0, 12).map((x) => [x, x])])
 export const pick = (key) => { s.picked = s.picked.includes(key) ? s.picked.filter((k) => k !== key) : [...s.picked, key].slice(-3) }
 /** One template as it is, or two or three as one: the first one's words, the second one's colours, and the last one's picture. */
-export function usePicked() {
-	const all = library.value.filter((t) => s.picked.includes(t.id)).sort((a, b) => s.picked.indexOf(a.id) - s.picked.indexOf(b.id)).map((t) => copy(designOf(t)))
+export async function usePicked() {
+	const chosen = stock.value.filter((t) => s.picked.includes(t.id)).sort((a, b) => s.picked.indexOf(a.id) - s.picked.indexOf(b.id))
+	if (!chosen.length) return
+	let all
+	try { all = await Promise.all(chosen.map((t) => (t.d?.kit ? useTemplate(t) : copy(designOf(t))))) } catch (error) { return oops(error) }
 	s.picked = []
-	if (!all.length) return
-	if (all.length > 1) { const { bg, tx, ac } = all[1]; const { can, ...one } = all[0]; void can; all[0] = { ...one, art: '', ft: one.ft || template(one.tpl)?.ft || 'serif', bg, tx, ac, al: 'l', pic: all.toReversed().map((x) => x.pic).find((x) => x !== 'shape') ?? 'shape', ly: all.length > 2 ? 'band' : 'classic' } }
+	if (all.length > 1) { const { bg, tx, ac } = all[1]; const { can, kit, ...one } = all[0]; void can; void kit; if (one.tpl === 'kit') one.tpl = ''; all[0] = { ...one, art: '', ft: one.ft || template(one.tpl)?.ft || 'serif', bg, tx, ac, al: 'l', pic: all.toReversed().map((x) => x.pic).find((x) => x !== 'shape') ?? 'shape', ly: all.length > 2 ? 'band' : 'classic' } }
 	newPost(all[0])
 	go('/post')
 }

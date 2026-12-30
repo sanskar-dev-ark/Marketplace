@@ -2,6 +2,7 @@
 // picture grows into the page about it. Browsers without view transitions simply show the next page.
 import { defineAsyncComponent, markRaw, nextTick } from 'vue'
 import { calm } from './gesture'
+import { can } from './store'
 
 const files = import.meta.glob('./screens/*.vue')
 const later = {}, ready = {}
@@ -10,11 +11,18 @@ const load = (name) => files[`./screens/${name}.vue`]().then((m) => (ready[name]
 export const screenOf = (name) => name && (ready[name] ?? (later[name] ??= defineAsyncComponent(() => load(name))))
 
 export const small = window.matchMedia('(max-width: 860px)')
-export const TABS = ['/home', '/calendar', '/new', '/results', '/menu']
-const DEEP = { '/': 0, '/login': 1, '/signup': 1, '/results/post': 5, '/comments/reply': 5, '/post/publish': 5, '/brands/kit': 5, '/brands/new': 5, '/team/invite': 5 }
-const depth = (path) => (TABS.includes(path) ? 3 : DEEP[path] ?? 4)
+/** The bars at the bottom: one for users, one for the admin. A tab stays lit on the pages in `holds`. */
+const BARS = [
+	[{ to: '/home', icon: 'home', label: 'Home' }, { to: '/calendar', icon: 'calendar', label: 'Calendar', holds: ['/drafts'] }, { to: '/new', make: true, label: 'Create' }, { to: '/results', icon: 'results', label: 'Insights', holds: ['/comments'] }, { to: '/menu', icon: 'profile', label: 'Profile', holds: ['/accounts', '/brands', '/team', '/plan'] }],
+	[{ to: '/admin', icon: 'home', label: 'Overview', only: true }, { to: '/admin/templates', icon: 'templates', label: 'Templates', holds: ['/admin/template'] }, { to: '/admin/new', make: true, label: 'Design' }, { to: '/admin/audiences', icon: 'audience', label: 'Audiences' }, { to: '/admin/more', icon: 'profile', label: 'More', holds: ['/admin/users', '/admin/apps', '/admin/plans', '/admin/brands', '/admin/settings'] }]
+]
+/** Those who may not make posts have no Create tab. */
+export const barOf = (path) => BARS[+path.startsWith('/admin')].filter((tab) => tab.to !== '/new' || can('create'))
+export const tabsOf = (path) => barOf(path).map((tab) => tab.to)
+const DEEP = { '/': 0, '/admin/template': 5, '/login': 1, '/signup': 1, '/open': 1, '/paused': 2, '/results/post': 5, '/comments/reply': 5, '/post/publish': 5, '/brands/kit': 5, '/brands/new': 5, '/team/invite': 5 }
+const depth = (path) => (tabsOf(path).includes(path) ? 3 : DEEP[path] ?? 4)
 const way = (to, from) => {
-	const a = TABS.indexOf(from), b = TABS.indexOf(to)
+	const tabs = tabsOf(to), a = tabs.indexOf(from), b = tabs.indexOf(to)
 	if (a >= 0 && b >= 0) return b > a ? 'right' : 'left'
 	return depth(to) < depth(from) ? 'out' : 'in'
 }

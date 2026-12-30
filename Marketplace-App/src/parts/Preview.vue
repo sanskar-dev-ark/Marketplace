@@ -13,13 +13,15 @@
 
 <script setup>
 import { computed } from 'vue'
-import { d, draft, networks, ui } from '../editor'
+import { accountOf, mine } from '../accounts'
+import { d, draft, ui } from '../editor'
 import { NETWORK, brandOf, whenOf } from '../store'
 import BrandMark from './BrandMark.vue'
 import Design from './Design.vue'
 import Icon from './Icon.vue'
 const brand = computed(() => brandOf())
-const who = computed(() => networks.value.find((x) => x.n === ui.see)?.account.replace(/^@/, '') || (ui.see === 'ig' ? brand.value.name.toLowerCase().replace(/\s+/g, '') : brand.value.name))
+const on = computed(() => (draft.value.to ?? []).map(accountOf).find((a) => a.n === ui.see && !a.gone) ?? mine.value.find((a) => a.n === ui.see))
+const who = computed(() => on.value?.name.replace(/^@/, '') || (ui.see === 'ig' ? brand.value.name.toLowerCase().replace(/\s+/g, '') : brand.value.name))
 const ACTS = { fb: [['heart', 'Like'], ['comments', 'Comment'], ['upload', 'Share']], ig: [['heart', ''], ['comments', ''], ['send', '']], li: [['heart', 'Like'], ['comments', 'Comment'], ['send', 'Send']] }
 </script>
 

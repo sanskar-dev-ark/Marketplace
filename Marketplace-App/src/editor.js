@@ -1,11 +1,12 @@
 // The post editor's work on `db.draft`, shared by the web page and the two phone pages.
 import { computed, reactive, watch } from 'vue'
-import { connected, loadOnce, networks } from './accounts'
-import { finish, freeDay, oops, problem, say } from './actions'
+import { idsFor, loadOnce, netsOf, usual } from './accounts'
+import { finish, freeDay, isAccount, oops, problem, say, sentText } from './actions'
 import { ask as question, leaving, sure } from './confirm'
 import { FONTS, brandColors, fitted, ink, template, titleOf } from './design'
 import { readPicture } from './images'
 import { wanted } from './calendar'
+import { room } from './plans'
 import { go, router } from './router'
 import { brandOf, captionOf, copy, db, edit, today, whenOf } from './store'
 import { savePost } from './sync'
@@ -25,7 +26,8 @@ export function openEditor() {
 	if (!db.draft.day || db.draft.day < today.value) Object.assign(db.draft, { planned: !!wanted.day, day: wanted.day || freeDay(), time: db.draft.time || '07:30' })
 	wanted.day = ''
 	if (!db.draft.time) db.draft.time = '07:30'
-	watch(connected, (on) => { if (db.draft && !db.draft.nets && on.length) db.draft.nets = on.map((x) => x.n) }, { immediate: true })
+	// A post from before accounts could be chosen gets the accounts of its networks, once those are known.
+	watch(usual, (ids) => { if (db.draft && !db.draft.to && ids.length) { const to = db.draft.nets ? idsFor(db.draft.nets) : [...ids]; Object.assign(db.draft, { to, nets: netsOf(to) }) } }, { immediate: true })
 }
 /** A caption nobody has written yet says what the design says. */
 const follow = () => { if (db.draft.auto) db.draft.caption = captionOf(d.value) }
@@ -59,6 +61,9 @@ export function desk({ d, change, may, ui, ask }) {
 	const free = (x = d.value) => ({ art: '', ft: x.ft || template(x.tpl)?.ft || 'serif' })
 	const layout = (ly) => change(ly === 'art' ? { art: d.value.tpl } : { ...free(), ly, al: ly === 'stack' ? 'm' : 'l' })
 	function picture(pic, ph = d.value.ph) {
+		// A template of the library with a place for a photo keeps its layout.
+		const { art, kit } = d.value
+		if (art === 'kit' && pic === 'photo' && (kit.background.type === 'picture' || kit.elements.some((e) => e.type === 'picture'))) return change({ pic, ph })
 		let o = fitted(d.value, pic === 'art' ? { art: d.value.tpl } : { ...free(), pic, ph, ly: d.value.ly === 'full' && pic !== 'photo' ? 'classic' : d.value.ly })
 		// A picture that was removed comes back with the new one.
 		const e = o.e ?? d.value.e
@@ -120,20 +125,21 @@ export function rewrite(how) {
 /* ---------- sending it ---------- */
 export const wrong = computed(() => (db.draft ? problem(db.draft) : ''))
 export const action = computed(() => (db.draft?.when === 'now' ? 'now' : 'schedule'))
-export const sum = computed(() => { const n = db.draft?.nets?.length ?? 0; return wrong.value || `${n} account${n === 1 ? '' : 's'}, ${action.value === 'now' ? 'now' : whenOf(db.draft)}` })
-export const toggle = (n) => { const has = db.draft.nets ?? []; put({ nets: has.includes(n) ? has.filter((x) => x !== n) : [...has, n] }) }
-export { networks, FONTS }
+export const sum = computed(() => { const n = db.draft?.to?.length ?? 0; return wrong.value || `${n} account${n === 1 ? '' : 's'}, ${action.value === 'now' ? 'now' : whenOf(db.draft)}` })
+export const toggle = (id) => { const has = db.draft.to ?? [], to = has.includes(id) ? has.filter((x) => x !== id) : [...has, id]; put({ to, nets: netsOf(to) }) }
+export { FONTS }
 
 export async function send(how = action.value) {
 	if (ui.busy) return
-	if (how !== 'draft' && wrong.value) return say(wrong.value, /^Connect/.test(wrong.value) ? { label: 'Accounts', go: () => go('/accounts') } : null, true)
-	if (how !== 'draft' && !(await sure({ design: copy(d.value), title: titleOf(d.value) || 'Post', nets: db.draft.nets, when: how === 'now' ? '' : whenOf(db.draft) }))) return
+	if (how !== 'draft' && wrong.value) return say(wrong.value, isAccount(wrong.value) ? { label: 'Accounts', go: () => go('/accounts') } : null, true)
+	if (how !== 'draft') { const free = await room('posts', { month: (how === 'now' ? today.value : db.draft.day).slice(0, 7), except: db.draft.id, draft: true }); if (free === 'draft') return send('draft'); if (!free) return }
+	if (how !== 'draft' && !(await sure({ design: copy(d.value), title: titleOf(d.value) || 'Post', nets: db.draft.nets, to: db.draft.to, when: how === 'now' ? '' : whenOf(db.draft) }))) return
 	if (how !== 'draft' && wrong.value) return say(wrong.value, null, true) // the time may have passed meanwhile
 	ui.busy = how
 	const known = kind.value === 'draft'
 	try {
 		const post = await finish(how)
-		if (how === 'draft') { ui.done = null; say(known ? 'Draft updated' : 'Draft saved', { label: 'All drafts', go: () => go('/drafts') }) } else ui.done = { how, id: post.id, text: how === 'now' ? 'Publishing now' : `Scheduled for ${whenOf(post)}` }
+		if (how === 'draft') { ui.done = null; say(known ? 'Draft updated' : 'Draft saved', { label: 'All drafts', go: () => go('/drafts') }) } else ui.done = { how, id: post.id, text: sentText(post, how, whenOf(post)) }
 	} catch (error) { say(error.message, null, true) } finally { ui.busy = '' }
 }
 /** What is open: a new post, a draft, or a post that is already scheduled. */

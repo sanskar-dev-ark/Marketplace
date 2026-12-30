@@ -3,6 +3,7 @@
 // A design is either a template with its own artwork ({ art: 'buns', h, sub, t, … }) or one drawn from its settings ({ ly, pic, … }).
 import ART from './parts/art.json'
 import { isPicture } from './images'
+import { drawSheet, kitColors } from './sheet'
 
 const SAMPLE = 'Northside Club' // the name written in the templates' artwork; the brand's own name takes its place
 const plain = (s) => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
@@ -488,7 +489,26 @@ function drawClip(d, brand) {
 /** The drawing of a design for a brand: its size, its background colour and what is inside the <svg>. */
 export function draw(d, brand) {
 	if (d.src) return { W: 400, H: 400, bg: '#FFFFFF', inner: isPicture(d.src) || /^https?:\/\/[^"<>]+$/.test(d.src) ? picture(d.src, 0, 0, 400, 400, 'preserveAspectRatio="xMidYMid slice"') : '', parts: {} }
-	return d.sc ? drawClip(d, brand) : template(d.art) ? drawArt(d, brand) : drawOwn(d, brand)
+	return d.sc ? drawClip(d, brand) : template(d.art) ? drawArt(d, brand) : d.art === 'kit' && d.kit ? drawKit(d, brand) : drawOwn(d, brand)
+}
+
+/** A template of the library, which the admin made: `d.kit` is the API's design, drawn in sheet.js. */
+function drawKit(d, brand) {
+	const H = d.ra === '4:5' ? 500 : 400
+	const P = painter(d)
+	P.part('bg')
+	const { bg, ground, inner, line } = drawSheet(d, brand, P, { FONTS, isPicture, H })
+	P.parts.bg.k.push({ raw: bg, now: bg })
+	const nest = H > 400 ? (s) => `<svg y="50" width="400" height="400" viewBox="0 0 400 400" overflow="visible">${s}</svg>` : (s) => s
+	return { W: 400, H, bg, inner: `<g data-p="bg">${ground}</g>` + stack(d, 400, H, `<g></g>${inner}`, P.added(400, H, line) + extras(d, 400, H, line, H - 90, P), nest), parts: P.parts }
+}
+/** What the pages show of a template of the library, in anyone's brand. */
+export const showKit = (kit) => ({ art: 'kit', kit })
+/** A new design from one. Its date or place is only an example, so it is left out, as the API does. */
+export function fromKit(kit, brand) {
+	const word = (role) => kit.elements.find((e) => e.role === role)?.text ?? '', [bg, tx, ac] = kitColors(kit, brand)
+	const ph = kit.pics?.[kit.background.type === 'picture' ? kit.background.src : kit.elements.find((e) => e.type === 'picture')?.src] ?? ''
+	return { ...fromTemplate('buns'), art: 'kit', tpl: 'kit', kit: { ...kit, elements: kit.elements.map((e) => (e.role === 'detail' ? { ...e, text: '' } : e)) }, h: word('headline'), sub: word('subline'), base: [bg, tx, ac], bg, tx, ac, pic: ph ? 'photo' : 'shape', ph: '' }
 }
 
 /** A new design from a template. */

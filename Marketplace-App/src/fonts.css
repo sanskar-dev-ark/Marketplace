@@ -12,3 +12,8 @@
 @import '@fontsource/unbounded/800.css';
 @font-face { font-family: 'Geist'; font-weight: 100 900; font-display: swap; src: url('@fontsource-variable/geist/files/geist-latin-wght-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Bricolage Grotesque'; font-weight: 200 800; font-display: swap; src: url('@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2') format('woff2'); }
+/* The font the API draws templates in, so a template looks the same here and there. Loaded only where one is shown. */
+@font-face { font-family: 'Roboto'; font-weight: 400; font-display: swap; src: url('./fonts/Roboto-Regular.ttf') format('truetype'); }
+@font-face { font-family: 'Roboto'; font-weight: 500; font-display: swap; src: url('./fonts/Roboto-Medium.ttf') format('truetype'); }
+@font-face { font-family: 'Roboto'; font-weight: 700; font-display: swap; src: url('./fonts/Roboto-Bold.ttf') format('truetype'); }
+@font-face { font-family: 'Roboto'; font-weight: 900; font-display: swap; src: url('./fonts/Roboto-Black.ttf') format('truetype'); }

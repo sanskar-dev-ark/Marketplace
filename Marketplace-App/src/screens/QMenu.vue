@@ -1,35 +1,42 @@
 <template>
 	<Phone title="Profile">
-		<template #top><button type="button" class="btn icon" :aria-label="open ? 'Save your details' : 'Edit your details'" @click="open ? save() : (open = true)"><Icon :name="open ? 'check' : 'pen'" :size="20" /></button></template>
-		<template #hero><div class="face"><span class="halo" aria-hidden="true"><span>{{ initials(db.me.name) }}</span></span>
-			<template v-if="!open"><b>{{ db.me.name }}</b><span class="soft">{{ db.me.email }}</span></template>
-			<form v-else @submit.prevent="save"><input v-model="name" class="field" aria-label="Your name" maxlength="40" required><input v-model="email" class="field" type="email" aria-label="Your email" maxlength="80" required><button class="btn light">Save details</button></form>
+		<template #top><button v-if="!seeing.id" type="button" class="btn icon" :aria-label="open ? 'Save your details' : 'Edit your details'" @click="open ? save() : (open = true)"><Icon :name="open ? 'check' : 'pen'" :size="20" /></button></template>
+		<template #hero><div class="face"><span class="halo" aria-hidden="true"><span>{{ initials(self.name) }}</span></span>
+			<template v-if="!open"><b>{{ self.name }}</b><span class="soft">{{ self.email }}</span></template>
+			<form v-else @submit.prevent="save"><input v-model="name" class="field" aria-label="Your name" maxlength="40" required><input v-model="email" class="field" aria-label="Your email or phone" maxlength="80" required><button class="btn light">Save details</button></form>
 			<div class="sums"><a v-for="x in SUMS" :key="x.label" :href="x.to"><b><Num :v="x.n()" /></b>{{ x.label }}</a></div></div></template>
 		<a href="/brands" class="card brand"><BrandMark :brand="brandOf()" :size="52" /><span class="grow"><span class="soft">Working as</span><b>{{ brandOf().name }}</b></span><span class="go"><Icon name="updown" :size="20" bold /></span></a>
+		<PostsLeft class="card" style="margin-top: 14px; padding: 15px 16px 17px; border-radius: 22px; font-size: 16px; background: #fff" />
 		<div class="card" style="margin-top: 14px; padding: 4px 14px">
 			<a v-for="x in LINKS" :key="x.to" :href="x.to" class="row"><span class="ic" :class="x.tone"><Icon :name="x.icon" :size="21" /></span><span class="grow">{{ x.label }}</span><span v-if="x.note" class="soft note">{{ x.note() }}</span><Icon name="next" :size="20" class="soft" /></a>
 		</div>
+		<button v-if="from" type="button" class="btn all" style="margin-top: 14px" @click="goBack(from)"><BrandMark :brand="markOfApp(from)" :size="26" />Back to {{ from.n }}</button>
 		<button type="button" class="btn all" style="margin-top: 20px" @click="logOut"><Icon name="out" :size="20" />Log out</button>
 	</Phone>
 </template>
 
 <script setup>
 import { drafts } from '../drafts'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { logOut, say } from '../actions'
-import { connected, loadOnce } from '../accounts'
-import { brandOf, db, initials, nextUp, posted } from '../store'
+import { loadOnce, mine } from '../accounts'
+import { from, markOfApp } from '../apps'
+import { goBack } from '../entry'
+import { myPlan } from '../plans'
+import { isContact } from '../signup'
+import { brandOf, can, db, initials, myBrands, nextUp, posted, seeing, self } from '../store'
 import BrandMark from '../parts/BrandMark.vue'
 import Icon from '../parts/Icon.vue'
 import Phone from '../parts/Phone.vue'
+import PostsLeft from '../parts/PostsLeft.vue'
 
 loadOnce()
 const open = ref(false)
 const name = ref(db.me.name)
 const email = ref(db.me.email)
-function save() { if (!name.value.trim() || !/^\S+@\S+\.\S+$/.test(email.value)) return say('Please enter your name and a valid email.', null, true); const me = db.team.find((t) => t.me); db.me = { name: name.value.trim(), email: email.value }; if (me) Object.assign(me, { n: db.me.name, e: db.me.email }); open.value = false; say('Details saved') }
-const SUMS = [{ label: 'Posted', to: '/results', n: () => posted.value.length }, { label: 'Scheduled', to: '/calendar', n: () => nextUp.value.length }, { label: 'Drafts', to: '/drafts', n: () => drafts.value.length }]
-const LINKS = [{ to: '/drafts', icon: 'pen', label: 'Drafts', tone: 'b', note: () => drafts.value.length || '' }, { to: '/brands', icon: 'brands', label: 'Brands', tone: 'a', note: () => db.brands.length }, { to: '/team', icon: 'team', label: 'Team', tone: 'c', note: () => db.team.length }, { to: '/accounts', icon: 'accounts', label: 'Connected accounts', tone: 'd', note: () => connected.value.length || '' }]
+function save() { if (!name.value.trim() || !isContact(email.value)) return say('Please enter your name and an email or phone number.', null, true); const me = db.team.find((t) => t.me); db.me = { name: name.value.trim(), email: email.value }; if (me) Object.assign(me, { n: db.me.name, e: db.me.email }); open.value = false; say('Details saved') }
+const SUMS = [{ label: 'Posted', to: '/results', n: () => posted.value.length }, { label: 'Scheduled', to: '/calendar', n: () => nextUp.value.length }, { label: 'Drafts', to: can('create') ? '/drafts' : '/calendar', n: () => drafts.value.length }]
+const LINKS = computed(() => [can('create') && { to: '/drafts', icon: 'pen', label: 'Drafts', tone: 'b', note: () => drafts.value.length || '' }, { to: '/brands', icon: 'brands', label: 'Brands', tone: 'a', note: () => myBrands.value.length }, can('team') && { to: '/team', icon: 'team', label: 'Team', tone: 'c', note: () => db.team.length }, can('accounts') && { to: '/accounts', icon: 'accounts', label: 'Social accounts', tone: 'd', note: () => mine.value.length || '' }, can('plan') && { to: '/plan', icon: 'star', label: 'Plan', tone: 'b', note: () => myPlan.value.n }].filter(Boolean))
 </script>
 
 <style scoped>

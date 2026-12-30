@@ -4,6 +4,8 @@ import './design.css'
 import './ui.css'
 import './phone.css'
 import App from './App.vue'
+import { settle } from './admin'
+import { guard } from './entry'
 import { vPull } from './gesture'
 import { vFill, vSeen } from './motion'
 import { router } from './router'
@@ -20,6 +22,8 @@ addEventListener('vite:preloadError', (event) => {
 })
 // What was kept on this device is read first, so no page shows old data for a moment.
 start().then(() => {
+	settle()
+	guard()
 	createApp(App).use(router).component('Num', Num).directive('fill', vFill).directive('seen', vSeen).directive('pull', vPull).mount('#app')
 	startSync()
 })

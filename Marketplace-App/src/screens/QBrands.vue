@@ -1,8 +1,8 @@
 <template>
 	<Phone title="Brands" back="/menu">
-		<div v-for="(b, k) in db.brands" :key="b.id" class="card one pop" :class="{ on: b.id === db.cur }" :style="{ '--k': k }">
+		<div v-for="(b, k) in myBrands" :key="b.id" class="card one pop" :class="{ on: b.id === brandOf().id }" :style="{ '--k': k }">
 			<div aria-hidden="true" class="band" :style="{ background: `linear-gradient(120deg, ${b.c[0]} 45%, ${b.c[1]})` }"><Design v-for="p in works(b)" :key="p.id" :d="p.design" :brand="b" square /></div>
-			<a href="/home" :aria-current="b.id === db.cur || null" @click="useBrand(b.id)"><BrandMark :brand="b" :size="52" /><span class="grow"><b>{{ b.name }}</b><span class="soft">{{ count(b) }}</span></span><span v-if="b.id === db.cur" class="tag">In use</span></a>
+			<a href="/home" :aria-current="b.id === brandOf().id || null" @click="useBrand(b.id)"><BrandMark :brand="b" :size="52" /><span class="grow"><b>{{ b.name }}</b><span class="soft">{{ count(b) }}</span></span><span v-if="b.id === brandOf().id" class="tag">In use</span></a>
 			<a :href="`/brands/kit?id=${b.id}`" :aria-label="`Edit ${b.name}`" class="pen"><Icon name="pen" :size="20" /></a>
 		</div>
 		<a href="/brands/new" class="btn all"><Icon name="plus" :size="20" />Add a brand</a>
@@ -10,7 +10,7 @@
 </template>
 
 <script setup>
-import { db, useBrand } from '../store'
+import { brandOf, db, myBrands, useBrand } from '../store'
 import BrandMark from '../parts/BrandMark.vue'
 import Design from '../parts/Design.vue'
 import Icon from '../parts/Icon.vue'

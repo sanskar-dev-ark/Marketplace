@@ -3,7 +3,7 @@
 		<main style="flex: 1 1 420px; min-width: 0; box-sizing: border-box; padding: 24px clamp(16px, 4vw, 48px) 48px; display: flex; flex-direction: column"><div style="display: flex; justify-content: space-between; align-items: center"><a href="/"><Logo /></a><span class="soft">Step {{ n }} of 3</span></div>
 			<form style="width: 100%; max-width: 420px; margin: auto; display: flex; flex-direction: column; gap: 20px; font-size: 15px" @submit.prevent="next">
 				<h1>{{ ['Create your account', 'Add your brand', 'Connect your accounts'][n - 1] }}</h1>
-				<template v-if="n === 1"><div><label class="label" for="nm">Your name</label><input id="nm" v-model="me.name" class="field big" maxlength="40" autocomplete="name"></div><div><label class="label" for="em">Email</label><input id="em" v-model="me.email" class="field big" type="email" autocomplete="email"></div><div class="soft">Trial: sign-in is not connected yet, so no code is emailed.</div></template>
+				<template v-if="n === 1"><div><label class="label" for="nm">Your name</label><input id="nm" v-model="me.name" class="field big" maxlength="40" autocomplete="name"></div><div><label class="label" for="em">Email or phone</label><input id="em" v-model="me.email" class="field big" autocomplete="username"></div><div class="soft">Trial: sign-in is not connected yet, so no code is emailed.</div></template>
 				<template v-else-if="n === 2">
 					<div><label class="label" for="bn">Business name</label><input id="bn" v-model="s.b.name" class="field big" maxlength="22" placeholder="For example, Northside Club" @input="s.error = ''"></div>
 					<div><label class="label" for="bt">Type of business</label><select id="bt" v-model="s.kind" class="field big"><option v-for="k in KINDS" :key="k[0]" :value="k[0]">{{ k[1] }}</option></select></div>
@@ -23,8 +23,7 @@
 import { reactive, ref } from 'vue'
 import { loadOnce, networks } from '../accounts'
 import { go } from '../router'
-import { KINDS, SETS, useSetup } from '../signup'
-import { db } from '../store'
+import { KINDS, SETS, signMe, useSetup } from '../signup'
 import BrandMark from '../parts/BrandMark.vue'
 import Design from '../parts/Design.vue'
 import Icon from '../parts/Icon.vue'
@@ -38,7 +37,7 @@ const error = ref('')
 async function next() {
 	error.value = ''
 	if (n.value === 3) return go('/home')
-	if (n.value === 1) { if (!me.name.trim()) { error.value = 'Add your name'; return } if (!/^\S+@\S+\.\S+$/.test(me.email.trim())) { error.value = 'Enter your email'; return } Object.assign(db.me, { name: me.name.trim(), email: me.email.trim() }) } else if (!(await add())) return
+	if (n.value === 1) { error.value = signMe(me); if (error.value) return } else if (!(await add())) return
 	n.value++
 }
 </script>

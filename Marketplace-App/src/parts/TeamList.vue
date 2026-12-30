@@ -1,7 +1,7 @@
 <template>
 	<div>
-		<div class="card" style="overflow: hidden"><component :is="fixed(p) ? 'div' : 'button'" v-for="(p, i) in db.team" :key="p.id" :type="fixed(p) ? null : 'button'" class="row" :style="{ borderTop: i ? '1px solid #E3E4E9' : 0, cursor: fixed(p) ? 'default' : 'pointer' }" :aria-label="fixed(p) ? null : `Edit ${p.n}, ${ROLE[p.r]}`" @click="fixed(p) || open(p)"><span class="ring" aria-hidden="true" :style="{ width: '42px', height: '42px', background: p.w ? '#EDF1FF' : '#DADCE3', color: p.w ? '#1B43C9' : null }"><Icon v-if="p.w" name="send" :size="17" /><template v-else>{{ initials(p.n) }}</template></span><span class="grow"><span style="display: block; font-weight: 500; overflow-wrap: anywhere">{{ p.me ? db.me.name + ' (you)' : p.n }}</span><span class="soft" style="font-size: .93em">{{ p.w ? 'Invited, ' : '' }}{{ places(p) }}</span></span><span class="soft">{{ ROLE[p.r] }}</span><Icon v-if="!fixed(p)" name="next" class="soft" /><span v-else style="width: 18px" /></component></div>
-		<p class="soft" style="font-size: .93em">Trial: the team is kept on this device, and no invites are sent yet.</p>
+		<div class="card" style="overflow: hidden"><component :is="fixed(p) ? 'div' : 'button'" v-for="(p, i) in db.team" :key="p.id" :type="fixed(p) ? null : 'button'" class="row" :style="{ borderTop: i ? '1px solid #E3E4E9' : 0, cursor: fixed(p) ? 'default' : 'pointer' }" :aria-label="fixed(p) ? null : `Edit ${p.n}, ${ROLE[p.r]}`" @click="fixed(p) || open(p)"><span class="ring" aria-hidden="true" :style="{ width: '42px', height: '42px', background: p.w ? '#EDF1FF' : '#DADCE3', color: p.w ? '#1B43C9' : null }"><Icon v-if="p.w" name="send" :size="17" /><template v-else>{{ initials(p.n) }}</template></span><span class="grow"><span style="display: block; font-weight: 500; overflow-wrap: anywhere">{{ p.me ? db.me.name + (seeing.id ? '' : ' (you)') : p.n }}</span><span class="soft" style="font-size: .93em">{{ p.w ? 'Invited, ' : '' }}{{ places(p) }}</span></span><span class="soft">{{ ROLE[p.r] }}</span><Icon v-if="!fixed(p)" name="next" class="soft" /><span v-else style="width: 18px" /></component></div>
+		<p class="soft" style="font-size: .93em">{{ m.max == null ? '' : `${m.n} of ${m.max} people on your plan. ` }}Trial: the team is kept on this device, and no invites are sent yet.</p>
 		<Transition name="rise"><div v-if="s.is" class="cover" :class="{ phone }"><button type="button" class="veil" aria-label="Close" @click="s.is = ''" /><form v-pull="() => { s.is = '' }" role="dialog" aria-modal="true" :aria-label="title" class="box" @submit.prevent="save" @keydown.esc="s.is = ''">
 			<div style="display: flex; align-items: flex-start; gap: 12px"><div class="grow"><h2 style="font-size: 20px; overflow-wrap: anywhere">{{ title }}</h2><div v-if="s.is === 'edit' && who.e" class="soft">{{ who.e }}</div></div><button type="button" class="btn quiet icon" aria-label="Cancel" @click="s.is = ''"><Icon name="close" :size="20" /></button></div>
 			<template v-if="s.is === 'own'"><p style="margin: 0">{{ who.n }} gets full control of the business. You become an admin.</p><div style="display: flex; gap: 10px"><button type="button" class="btn grow" @click="s.is = 'edit'">Back</button><button type="button" class="btn main grow" @click="own">Make owner</button></div></template>
@@ -10,6 +10,7 @@
 				<div><div class="label">Role</div><div role="radiogroup" aria-label="Role" style="display: grid; gap: 8px"><button v-for="[k, note] in [['admin', 'Everything, with accounts and team'], ['editor', 'Create, schedule and reply'], ['viewer', 'See calendar and insights']]" :key="k" type="button" role="radio" :aria-checked="s.r === k" class="role" @click="s.r = k"><span class="grow"><b>{{ ROLE[k] }}</b><span class="soft" style="display: block">{{ note }}</span></span><i /></button></div></div>
 				<div><div class="label">Brands</div><button v-for="b in db.brands" :key="b.id" type="button" role="checkbox" :aria-checked="s.b.includes(b.id)" class="tick" @click="s.b = s.b.includes(b.id) ? s.b.filter((x) => x !== b.id) : [...s.b, b.id]"><span class="sq"><Icon v-if="s.b.includes(b.id)" name="check" :size="13" bold /></span><BrandMark :brand="b" :size="28" />{{ b.name }}</button><div v-if="s.er && !s.b.length" role="alert" class="bad">Choose at least one brand</div></div>
 				<button class="btn main all">{{ s.is === 'new' ? 'Add invite' : 'Save' }}</button>
+				<button v-if="s.is === 'edit' && !seeing.id" type="button" class="btn all" @click="seeAs(who)"><Icon name="eye" />See the app as {{ who.n.split(/[ @]/)[0] }}</button>
 				<div v-if="s.is === 'edit'" style="display: flex; flex-wrap: wrap; gap: 4px; justify-content: space-between"><button v-if="!who.w" type="button" class="btn quiet" style="padding: 0" @click="s.is = 'own'">Make owner</button><button type="button" class="btn quiet" style="padding: 0; color: #B42318; margin-left: auto" @click="drop">{{ who.w ? 'Cancel invite' : 'Remove' }}</button></div>
 			</template>
 		</form></div></Transition>
@@ -19,26 +20,30 @@
 <script setup>
 import { computed, reactive } from 'vue'
 import { say } from '../actions'
-import { copy, db, initials, newId } from '../store'
+import { seeAs } from '../entry'
+import { meter, room } from '../plans'
+import { isContact } from '../signup'
+import { ROLE, copy, db, initials, newId, seeing } from '../store'
 import BrandMark from './BrandMark.vue'
 import Icon from './Icon.vue'
 
 const props = defineProps({ phone: Boolean, invite: Boolean })
-const ROLE = { owner: 'Owner', admin: 'Admin', editor: 'Editor', viewer: 'Viewer' }
 const s = reactive({ is: '', id: '', em: '', r: 'editor', b: [], er: false })
 const who = computed(() => db.team.find((p) => p.id === s.id) ?? {})
+const m = computed(() => meter('people'))
 const title = computed(() => (s.is === 'own' ? `Make ${who.value.n} the owner?` : s.is === 'edit' ? who.value.n : 'Invite a person'))
 const fixed = (p) => p.me || p.r === 'owner'
 const places = (p) => { const names = db.brands.filter((b) => p.r === 'owner' || p.b.includes(b.id)).map((b) => b.name); return names.length === db.brands.length ? 'All brands' : names.join(', ') || 'No brand' }
-const good = computed(() => { const x = s.em.trim(); return /^\S+@\S+\.\S+$/.test(x) || /^\d{7,15}$/.test(x.replace(/[\s()+-]/g, '')) })
+const good = computed(() => isContact(s.em))
 const add = () => Object.assign(s, { is: 'new', id: '', em: '', r: 'editor', b: [db.cur], er: false })
 const open = (p) => Object.assign(s, { is: 'edit', id: p.id, r: p.r, b: [...p.b], er: false })
 const change = (text, work) => { const was = copy(db.team); work(); s.is = ''; say(text, { label: 'Undo', go: () => { db.team = was } }) }
-function save() {
+async function save() {
 	if (!s.b.length || (s.is === 'new' && !good.value)) { s.er = true; return }
 	const em = s.em.trim()
 	if (s.is === 'edit') return change(`${who.value.n} is updated`, () => Object.assign(who.value, { r: s.r, b: [...s.b] }))
 	if (db.team.some((p) => p.n === em || p.e === em)) return say(`${em} is already in the team.`, null, true)
+	if (!(await room('people'))) return
 	change(`${em} is added to the team`, () => db.team.push({ id: newId(), n: em, e: '', r: s.r, b: [...s.b], w: true }))
 }
 const drop = () => { const { id, n, w } = who.value; change(w ? 'Invite cancelled' : `${n} is removed`, () => { db.team = db.team.filter((p) => p.id !== id) }) }
