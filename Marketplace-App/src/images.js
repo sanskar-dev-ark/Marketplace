@@ -1,7 +1,7 @@
 // Pictures people add: made smaller, and kept as PNG or JPEG text that can be stored and drawn anywhere.
 const SAFE = /^data:image\/(png|jpeg|webp|gif|svg\+xml)[;,]/
 
-const load = (src) => new Promise((done, fail) => {
+export const load = (src) => new Promise((done, fail) => {
 	const image = new Image()
 	image.onload = () => done(image)
 	image.onerror = () => fail(new Error('This picture could not be opened. Please try a PNG or JPG.'))
@@ -38,23 +38,25 @@ export const toBlob = async (address) => (await new Promise((done) => {
 export const toAddress = (blob) => new Promise((done, fail) => { const r = new FileReader(); r.onload = () => done(r.result); r.onerror = fail; r.readAsDataURL(blob) })
 
 let fonts
-/** The page's fonts as text: a picture made from a drawing cannot reach font files. */
-function fontText() {
-	return (fonts ??= (async () => {
+/** The page's fonts as text, the ones that `drawing` is written in: a picture made from a drawing cannot reach font files. */
+export async function fontText(drawing) {
+	const all = await (fonts ??= (async () => {
 		const rules = [...document.styleSheets].flatMap((sheet) => { try { return [...sheet.cssRules] } catch { return [] } }).filter((rule) => rule instanceof CSSFontFaceRule)
-		const wanted = rules.filter((rule) => /^(U\+0+-|$)/i.test(rule.style.getPropertyValue('unicode-range').trim()))
-		return (await Promise.all(wanted.map(async (rule) => {
+		// The part of each font with the plain letters. Its range is written in several ways: U+0000-00FF, or U+0, U+D, U+20-7E.
+		const wanted = rules.filter((rule) => { const range = rule.style.getPropertyValue('unicode-range').trim(); return !range || /U\+0*(0|20)-0*(7E|FF)\b/i.test(range) })
+		return Promise.all(wanted.map(async (rule) => {
 			const url = /url\("?([^")]+\.woff2)"?\)/.exec(rule.cssText)?.[1]
-			if (!url) return ''
+			if (!url) return { name: '', css: '' }
 			const data = await toAddress(await (await fetch(new URL(url, rule.parentStyleSheet.href ?? location.href))).blob())
-			return `@font-face{font-family:${rule.style.getPropertyValue('font-family')};font-weight:${rule.style.getPropertyValue('font-weight') || 400};font-style:${rule.style.getPropertyValue('font-style') || 'normal'};src:url(${data}) format("woff2")}`
-		}))).join('')
+			return { name: rule.style.getPropertyValue('font-family').replace(/["']/g, ''), css: `@font-face{font-family:${rule.style.getPropertyValue('font-family')};font-weight:${rule.style.getPropertyValue('font-weight') || 400};font-style:${rule.style.getPropertyValue('font-style') || 'normal'};src:url(${data}) format("woff2")}` }
+		}))
 	})().catch((error) => { fonts = null; throw error }))
+	return all.filter((x) => x.name && drawing.includes(x.name)).map((x) => x.css).join('')
 }
 
 /** A finished drawing as a 1080 by 1080 JPEG. Other shapes are centred on their own background colour. */
 export async function toJpeg({ W, H, inner, bg }) {
-	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(W * 1080 / Math.max(W, H))}" height="${Math.round(H * 1080 / Math.max(W, H))}" viewBox="0 0 ${W} ${H}"><style>${await fontText()}</style>${inner}</svg>`
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(W * 1080 / Math.max(W, H))}" height="${Math.round(H * 1080 / Math.max(W, H))}" viewBox="0 0 ${W} ${H}"><style>${await fontText(inner)}</style>${inner}</svg>`
 	const image = await load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg))
 	await image.decode?.().catch(() => {})
 	const canvas = Object.assign(document.createElement('canvas'), { width: 1080, height: 1080 })

@@ -1,4 +1,4 @@
-<template><span style="position: relative; flex: none; display: flex"><Design v-if="post" :d="post.design" square :style="{ width: size + 'px', borderRadius: '8px' }" /><span v-else class="star" :style="{ width: size + 'px', height: size + 'px' }"><Icon name="star" :size="size / 2" /></span><span v-if="!plain" class="net"><Net :n="c.net" :size="16" /></span></span></template>
+<template><span style="position: relative; flex: none; align-self: flex-start; display: flex"><Design v-if="post" :d="post.design" square :style="{ width: size + 'px', borderRadius: '8px' }" /><span v-else class="star" :style="{ width: size + 'px', height: size + 'px' }"><Icon name="star" :size="size / 2" /></span><span v-if="!plain" class="net"><Net :n="c.net" :size="16" /></span></span></template>
 
 <script setup>
 import { computed } from 'vue'

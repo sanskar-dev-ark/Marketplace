@@ -1,22 +1,21 @@
 <template>
-	<div @click="follow"><component :is="screen" v-if="screen" :key="route.path" /><div v-if="question.open" class="u"><Ask :key="question.open.title" :q="question.open" /></div><Toast /></div>
+	<div @click="follow"><component :is="screen" v-if="screen" :key="route.path" /><Transition name="rise"><div v-if="question.open" class="u"><Ask :key="question.open.title" :q="question.open" /></div></Transition><Toast /></div>
 </template>
 
 <script setup>
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { question } from './confirm'
 import './editor' // asks about unsaved work, from whatever page the app is opened on
 import Ask from './parts/Ask.vue'
 import Toast from './parts/Toast.vue'
 import { go } from './router'
+import { press, screenOf, small } from './travel'
 
 const route = useRoute()
-// The same width at which the design changes from the web layout to the phone's.
-const small = window.matchMedia('(max-width: 860px)')
+// `small` is the same width at which the design changes from the web layout to the phone's.
 const phone = ref(small.matches)
-const screens = Object.fromEntries(Object.entries(import.meta.glob('./screens/*.vue')).map(([file, load]) => [file.slice(10, -4), defineAsyncComponent(load)]))
-const screen = computed(() => screens[(phone.value && route.meta.phone) || route.meta.web])
+const screen = computed(() => screenOf((phone.value && route.meta.phone) || route.meta.web))
 
 // Screens use ordinary links. One place turns a click on them into a change of screen without loading the page again.
 function follow(event) {
@@ -27,6 +26,7 @@ function follow(event) {
 	if (to === '#') return event.preventDefault() // links the design leaves empty
 	if (!to.startsWith('/')) return
 	event.preventDefault()
+	press(link)
 	go(to)
 }
 

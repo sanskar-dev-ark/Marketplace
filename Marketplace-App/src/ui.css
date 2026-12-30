@@ -10,7 +10,6 @@
 .u.q .top h1 { margin: 0; flex: 1; min-width: 0; font-size: 18px; font-weight: 600; letter-spacing: -.02em; }
 .u.q .top h1.big { font-size: 28px; line-height: 1.2; letter-spacing: -.035em; }
 .u.q .back { width: 44px; height: 44px; margin-left: -12px; padding: 0; border: 0; background: none; color: inherit; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-.u.q > main { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 6px 20px 24px; }
 .u.q .foot { flex: none; padding: 12px 20px max(30px, env(safe-area-inset-bottom)); border-top: 1px solid #E3E4E9; background: #fff; }
 .u h2 { margin: 0; font-size: 16px; font-weight: 600; } .u.q h2 { font-size: 17px; }
 .u button, .u input, .u select, .u textarea { font-family: inherit; }

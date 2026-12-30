@@ -1,5 +1,5 @@
 <template>
-	<a :href="to" class="row"><Design :d="post.design" square :style="{ width: size + 'px', flex: 'none', borderRadius: '9px' }" /><span class="grow"><span class="when">{{ whenOf(post) }}</span><span class="title">{{ post.title }}</span></span><slot><span class="nets"><Net v-for="n in post.nets" :key="n" :n="n" :size="net" /></span></slot></a>
+	<a :href="to" class="row"><Design :data-art="post.id" :d="post.design" square :style="{ width: size + 'px', flex: 'none', borderRadius: '9px' }" /><span class="grow"><span class="when">{{ whenOf(post) }}</span><span class="title">{{ post.title }}</span></span><slot><span class="nets"><Net v-for="n in post.nets" :key="n" :n="n" :size="net" /></span></slot></a>
 </template>
 
 <script setup>

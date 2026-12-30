@@ -1,5 +1,5 @@
 <template>
-	<div class="seg" role="group" :aria-label="label"><button v-for="[value, text] in options" :key="value" type="button" :aria-pressed="modelValue === value" @click="$emit('update:modelValue', value)">{{ text }}</button></div>
+	<div class="seg" role="group" :aria-label="label" :style="{ '--n': options.length, '--i': Math.max(0, options.findIndex(([v]) => v === modelValue)) }"><button v-for="[value, text] in options" :key="value" type="button" :aria-pressed="modelValue === value" @click="$emit('update:modelValue', value)">{{ text }}</button></div>
 </template>
 
 <script setup>

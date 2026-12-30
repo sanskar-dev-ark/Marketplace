@@ -88,7 +88,12 @@ function nameTag(brand, x, y, anchor, { words, fill, font }, size = 15) {
 /* ---------- pieces ----------
 Everything on a design can be picked and changed by itself. Each piece has an id, and `d.e[id]` holds what was changed about it:
 x, y, s, r (moved, sized, turned), c (colour of its words), k (its other colours, by their place), b and bb (a background and its measures),
-f (font), w (words), hide. Ids: bg, h, sub, name, phone, t<n> (other words), g<n> (pictures and shapes; g<n>.<m> is one part of it), pic, sk, br, x<n> (added text). */
+f (font), w (words), hide, z (how many pieces it moved forward, or back),
+o (how much of it can be seen, 0.1 to 1), sd (shadow, 0 to 100), bl (how it blends with what is under it),
+words: ol and oc (outline and its colour), sp (space between letters),
+photos: br, ct, sa, wm, bu (brightness, contrast, colour, warmth, blur), cp and rd (cut square or round, and round corners), fw and fc (frame), fp (mirrored).
+Ids: bg, h, sub, name, phone, t<n> (other words), g<n> (pictures and shapes; g<n>.<m> is one part of it), pic, sk, br, x<n> (added text), m<n> (added picture: `ph` a photo with `ar` its shape, or `pc` a drawing).
+`d.ov` is a layer over the whole picture and under the words: { k: which one, c: its colour, o: how strong }. */
 
 /** The shapes of the artwork that belong together: [first, last, and which of its parts belong together]. The rest stand alone. */
 const GROUPS = {
@@ -97,9 +102,16 @@ const GROUPS = {
 	ask: [[3, 6], [7, 10], [11, 14], [15, 18]], poll: [[3, 6], [7, 10], [11, 14]], choir: [[1, 5], [6, 10], [11, 15], [16, 20], [21, 25]], friends: [[0, 0, [[0, 3]]]]
 }
 const known = new Map()
-/** The outermost elements of a drawing. */
+/** The outermost elements of a drawing, remembered for the drawings that never change. */
 function tops(svg) {
 	if (known.has(svg)) return known.get(svg)
+	const out = slices(svg)
+	if (known.size > 300) known.clear()
+	known.set(svg, out)
+	return out
+}
+/** The same, for what changes all the time. */
+export function slices(svg) {
 	const out = []
 	let depth = 0, from = 0
 	for (const m of svg.matchAll(/<(\/?)\w+[^>]*?(\/?)>/g)) {
@@ -107,10 +119,20 @@ function tops(svg) {
 		if (m[1]) depth--; else if (!m[2]) depth++
 		if (!depth) out.push(svg.slice(from, m.index + m[0].length))
 	}
-	if (known.size > 300) known.clear()
-	known.set(svg, out)
 	return out
 }
+const amount = (x, from, to, or) => (Number.isFinite(x) ? Math.round(Math.max(from, Math.min(to, x)) * 100) / 100 : or)
+export const BLENDS = { multiply: 'Darken', screen: 'Lighten', overlay: 'Mix', luminosity: 'Tint' }
+/* Filters are written beside what uses them. Their ids say what they do, so two with the same id are the same. */
+const shadow = (n) => `<filter id="sd${n}" filterUnits="userSpaceOnUse" x="-500" y="-500" width="1800" height="2000" color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="${n1(1 + n * 0.09)}" stdDeviation="${n1(1 + n * 0.09)}" flood-color="#0A0F1C" flood-opacity="${(0.25 + n * 0.004).toFixed(2)}"/></filter>`
+/** The filter for a photo's light and colour: [its definition, the attribute that uses it]. */
+function tone(o) {
+	const [br, ct, sa, wm, bu] = [amount(o.br, 30, 170, 100), amount(o.ct, 30, 170, 100), amount(o.sa, 0, 200, 100), amount(o.wm, -50, 50, 0), amount(o.bu, 0, 20, 0)]
+	if (br === 100 && ct === 100 && sa === 100 && !wm && !bu) return ['', '']
+	const id = `tn${[br, ct, sa, wm, bu].join('_').replace(/-/g, 'm').replace(/\./g, 'p')}`, k = ct / 100, up = (br - 100) / 130 + (1 - k) / 2
+	return [`<filter id="${id}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="${sa / 100}"/><feColorMatrix values="${n2(1 + wm / 170)} 0 0 0 0 0 1 0 0 0 0 0 ${n2(1 - wm / 170)} 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="linear" slope="${n2(k)}" intercept="${n2(up)}"/><feFuncG type="linear" slope="${n2(k)}" intercept="${n2(up)}"/><feFuncB type="linear" slope="${n2(k)}" intercept="${n2(up)}"/></feComponentTransfer>${bu ? `<feGaussianBlur stdDeviation="${bu}" edgeMode="duplicate"/>` : ''}</filter>`, `filter="url(#${id})"`]
+}
+const n2 = (x) => +x.toFixed(3)
 const num = (x, or = 0) => (Number.isFinite(x) ? +x.toFixed(3) : or)
 function painter(d) {
 	const parts = {}
@@ -131,7 +153,16 @@ function painter(d) {
 		const moved = o.x || o.y || o.r || (o.s && o.s !== 1) ? ` transform="translate(${num(o.x)} ${num(o.y)}) rotate(${num(o.r)}) scale(${num(o.s, 1)})"` : ''
 		let box = ''
 		if (hex(o.b) && o.bb && !boxed.has(id)) { boxed.add(id); const [x, y, w, h] = o.bb.map((n) => num(n)); box = `<rect data-b="1" x="${x}" y="${y}" width="${w}" height="${h}" rx="${n1(Math.min(12, h * 0.22))}" fill="${o.b}"/>` }
-		return `<g data-${inside ? 'i' : 'p'}="${id}"${moved}>${box}${hex(o.b) ? `<g>${inner}</g>` : inner}</g>`
+		let look = '', defs = ''
+		if (amount(o.o, 0.1, 1, 1) < 1) look += ` opacity="${amount(o.o, 0.1, 1, 1)}"`
+		if (BLENDS[o.bl]) look += ` style="mix-blend-mode:${o.bl}"`
+		if (o.sd > 0) { const n = Math.round(amount(o.sd, 0, 100, 0)); defs = shadow(n); look += ` filter="url(#sd${n})"` }
+		let line = ''
+		if (parts[id].words !== undefined && id !== 'sk') {
+			if (o.ol > 0) line += ` stroke="${hex(o.oc, ink(parts[id].fill ?? '#101114'))}" stroke-width="${amount(o.ol, 0, 12, 0)}" stroke-linejoin="round" paint-order="stroke"`
+			if (o.sp) { line += ` letter-spacing="${amount(o.sp, -4, 20, 0)}"`; inner = inner.replace(/ letter-spacing="[^"]*"/g, '') }
+		}
+		return `<g data-${inside ? 'i' : 'p'}="${id}"${moved}${look}>${defs}${box}${hex(o.b) || line ? `<g${line}>${inner}</g>` : inner}</g>`
 	}
 	/** Notes a piece with words and gives what it is written in: its words, colour and font. */
 	const words = (id, text, fill, font) => {
@@ -148,9 +179,79 @@ function painter(d) {
 		part(id).deep = true
 		return paint(open, id) + kids.map((kid, j) => { const sub = `${id}.${groups.find(([a, b]) => j >= a && j <= b)?.[0] ?? j}`; return wrap(sub, paint(kid, sub, id), true) }).join('') + '</g>'
 	}
-	/** Text a person added. */
-	const added = (W, H, fill) => Object.keys(d.e ?? {}).filter((id) => /^x\d+$/.test(id)).map((id) => { const t = words(id, '', fill, FONTS.modern); return t.words.trim() ? wrap(id, `<text x="${n1(W / 2)}" y="${n1(H / 2)}" text-anchor="middle" font-size="30" font-family="${t.font[0]}" font-weight="${t.font[1]}" fill="${t.fill}">${esc(t.words)}</text>`) : '' }).join('')
-	return { parts, own, part, paint, wrap, words, picture, added }
+	/** A photo with everything that can be done to it, at `x`, `y` and as large as `w` by `h`. A `free` one is not cut by the layout, so it can have corners and a frame. */
+	const photo = (id, src, x, y, w, h, free = true) => {
+		const o = own(id), [defs, look] = tone(o)
+		Object.assign(part(id), { photo: true, flip: true, free })
+		if (free && (o.cp === 's' || o.cp === 'c')) { const q = Math.min(w, h); x += (w - q) / 2; y += (h - q) / 2; w = h = q }
+		const rd = free ? (o.cp === 'c' ? w / 2 : amount(o.rd, 0, 50, id === 'pic' ? 5 : 0) / 100 * Math.min(w, h)) : 0
+		const frame = free ? amount(o.fw, 0, 30, 0) : 0
+		const image = `<image href="${src}" x="${n1(x)}" y="${n1(y)}" width="${n1(w)}" height="${n1(h)}" preserveAspectRatio="xMidYMid slice" ${look}${rd ? ` style="clip-path: inset(0 round ${n1(rd)}px)"` : ''}/>`
+		return `${defs}${o.fp ? `<g transform="translate(${n1(2 * x + w)} 0) scale(-1 1)">${image}</g>` : image}${frame ? `<rect x="${n1(x - frame / 2)}" y="${n1(y - frame / 2)}" width="${n1(w + frame)}" height="${n1(h + frame)}" rx="${n1(rd ? rd + frame / 2 : 0)}" fill="none" stroke="${hex(o.fc, '#FFFFFF')}" stroke-width="${frame}"/>` : ''}`
+	}
+	/** A drawing or a shape, `half` as large to each side of its middle. */
+	const figure = (id, key, x, y, half, bg, ac) => {
+		part(id).flip = true
+		const way = own(id).fp ? -1 : 1
+		if (SHAPES[key]) return paint(`<g transform="translate(${n1(x)} ${n1(y)}) scale(${n2(half / 100 * way)} ${n2(half / 100)})">${SHAPES[key][1].replaceAll('AC', ac).replaceAll('BG', bg)}</g>`, id)
+		const f = (FIGURES[key] ?? FIGURES.buns)()
+		return `<g transform="translate(${n1(x)} ${n1(y)}) scale(${n2(half / 112 * way)} ${n2(half / 112)})">${picture(id, /^<g transform[^>]*>/.test(f) && tops(f).length === 1 ? f : `<g>${f}</g>`, GROUPS[key]?.[0][2])}</g>`
+	}
+	/** The pictures and the text a person added, in the middle until they are moved. */
+	const added = (W, H, fill) => Object.keys(d.e ?? {}).filter((id) => /^[xm]\d+$/.test(id)).map((id) => { if (id[0] === 'm') { const o = own(id), ar = amount(o.ar, 0.3, 3.5, 1), w = 180 * Math.min(1.25, Math.sqrt(ar)); return isPicture(o.ph) ? wrap(id, photo(id, o.ph, W / 2 - w / 2, H / 2 - w / ar / 2, w, w / ar)) : wrap(id, figure(id, o.pc, W / 2, H / 2, 70, hex(d.bg, '#2456F0'), ink(hex(d.bg, '#2456F0')) === ink(hex(d.ac, '#DCE6FF')) ? hex(d.ac, '#DCE6FF') : hex(d.tx, '#FFFFFF'))) } const t = words(id, '', fill, FONTS.modern); return t.words.trim() ? wrap(id, `<text x="${n1(W / 2)}" y="${n1(H / 2)}" text-anchor="middle" font-size="30" font-family="${t.font[0]}" font-weight="${t.font[1]}" fill="${t.fill}">${esc(t.words)}</text>`) : '' }).join('')
+	return { parts, own, part, paint, wrap, words, picture, photo, figure, added }
+}
+/** Shapes that can be added: [name, drawing around the middle]. AC and BG are the design's accent and background. */
+export const SHAPES = {
+	circle: ['Circle', '<circle r="96" fill="AC"/>'], square: ['Square', '<rect x="-92" y="-92" width="184" height="184" rx="14" fill="AC"/>'], bar: ['Bar', '<rect x="-150" y="-34" width="300" height="68" rx="34" fill="AC"/>'], line: ['Line', '<rect x="-150" y="-5" width="300" height="10" rx="5" fill="AC"/>'],
+	ring: ['Ring', '<circle r="84" fill="none" stroke="AC" stroke-width="20"/>'], star: ['Star', '<path d="M0-98 29-33 99-26 46 21 62 90 0 54-62 90-46 21-99-26-29-33Z" fill="AC"/>'], heart: ['Heart', '<path d="M0 88C-62 44-96 8-96-34a50 50 0 0 1 96-22 50 50 0 0 1 96 22C96 8 62 44 0 88Z" fill="AC"/>'], burst: ['Burst', `<path d="M${Array.from({ length: 32 }, (_, i) => { const a = i * Math.PI / 16, r = i % 2 ? 76 : 98; return `${n1(Math.sin(a) * r)} ${n1(-Math.cos(a) * r)}` }).join('L')}Z" fill="AC"/>`],
+	arrow: ['Arrow', '<path d="M-96-16H22V-62L98 0 22 62V16H-96Z" fill="AC"/>'], bubble: ['Bubble', '<path d="M-70-80H70a28 28 0 0 1 28 28V20a28 28 0 0 1-28 28H-10L-52 90V48H-70a28 28 0 0 1-28-28V-52a28 28 0 0 1 28-28Z" fill="AC"/>']
+}
+/** Drawings that can be added. */
+export const DRAWINGS = { buns: 'Plants', cup: 'Music', cake: 'Pots', mic: 'Microphone', friends: 'Friends' }
+
+/* ---------- the layer over the picture ---------- */
+export const OVERLAYS = { all: 'Tint', up: 'From below', down: 'From above', side: 'From the left', edge: 'Edges', glow: 'Glow', dots: 'Dots', lines: 'Stripes', grid: 'Grid' }
+function overlay(ov, W, H) {
+	if (!OVERLAYS[ov?.k]) return ''
+	const c = hex(ov.c, '#0A0F1C'), id = `ov-${ov.k}-${c.slice(1)}`, fill = (what, look = '') => `<g pointer-events="none" data-ov="1" opacity="${amount(ov.o, 0.05, 1, 0.5)}">${what ? `<defs>${what}</defs>` : ''}<rect width="${n1(W)}" height="${n1(H)}" fill="${what ? `url(#${id})` : c}"${look}/></g>`
+	const stops = (...all) => all.map(([at, o]) => `<stop offset="${at}" stop-color="${c}" stop-opacity="${o}"/>`).join('')
+	const from = (x1, y1, x2, y2) => fill(`<linearGradient id="${id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${stops([0, 1], [0.35, 0.62], [0.8, 0.08], [1, 0])}</linearGradient>`)
+	const tile = (size, what, more = '') => fill(`<pattern id="${id}" width="${size}" height="${size}" patternUnits="userSpaceOnUse"${more}>${what}</pattern>`)
+	return {
+		all: () => fill(), up: () => from(0, 1, 0, 0), down: () => from(0, 0, 0, 1), side: () => from(0, 0, 1, 0),
+		edge: () => fill(`<radialGradient id="${id}" r=".78">${stops([0.45, 0], [0.75, 0.45], [1, 1])}</radialGradient>`), glow: () => fill(`<radialGradient id="${id}" cx=".85" cy=".1" r=".95">${stops([0, 1], [0.4, 0.5], [1, 0])}</radialGradient>`),
+		dots: () => tile(16, `<circle cx="8" cy="8" r="2.2" fill="${c}"/>`), lines: () => tile(16, `<rect width="6" height="16" fill="${c}"/>`, ' patternTransform="rotate(45)"'), grid: () => tile(28, `<path d="M0 .75H28M.75 0V28" stroke="${c}" stroke-width="1.5"/>`)
+	}[ov.k]()
+}
+/** A drawing cut into its pieces, from the bottom one to the top one: { id, s }. What belongs to no piece has no id. */
+export function pieces(svg) {
+	const out = []
+	for (const s of slices(svg)) { const id = /^<g data-p="([^"]+)"/.exec(s)?.[1] ?? ''; const last = out.at(-1); if (last && id && last.id === id) last.s += s; else out.push({ id, s }) }
+	return out
+}
+/** Puts the layer over the pictures and under the words, and every piece at the height it was given. `nest` wraps what belongs to the artwork. */
+function stack(d, W, H, art, rest, nest = (s) => s) {
+	const e = d.e ?? {}, moved = Object.keys(e).filter((id) => e[id].z)
+	if (!d.ov && !moved.length) return nest(art) + rest
+	let all = [...pieces(art).map((x) => ({ ...x, art: true })), ...pieces(rest)]
+	const cover = overlay(d.ov, W, H)
+	if (cover) {
+		const over = (x) => /^(h|sub|name|phone|t\d+|x\d+|m\d+|sk|br|logo|band|side)$/.test(x.id)
+		all = [...all.filter((x) => !over(x)), { id: '', s: cover, ov: true }, ...all.filter(over)]
+	}
+	for (const id of moved) {
+		const at = all.findIndex((x) => x.id === id)
+		if (at < 0) continue
+		// Steps are counted in pieces: what cannot be selected is passed with the one beside it.
+		const [one] = all.splice(at, 1), way = Math.sign(e[id].z)
+		let to = at, left = Math.min(40, Math.abs(Math.round(e[id].z)))
+		while (left && (way > 0 ? to < all.length : to > 1)) { const next = all[way > 0 ? to : to - 1]; to += way; if (next.id || next.ov) left-- }
+		all.splice(to, 0, one)
+	}
+	let out = '', run = ''
+	for (const x of all) if (x.art) run += x.s; else { if (run) out += nest(run); run = ''; out += x.s }
+	return out + (run ? nest(run) : '')
 }
 /** `o`, with the changes to single pieces that it makes meaningless taken away: places after a new layout, colours after new colours. */
 export function fitted(d, o) {
@@ -239,11 +340,11 @@ function drawArt(d, brand) {
 		if (low) taken = true
 	}
 	if (d.nm && brand.phone && !taken) inner += phone(P, brand, 372, 376, lineFill)
-	inner += P.added(400, 400, lineFill ?? d.tx)
 	const line = hex(recolored ? d.tx : lineFill, '#101114')
-	if (H > 400) inner = `<g data-p="bg"><rect width="400" height="500" fill="${bg}"/></g><svg y="50" width="400" height="400" viewBox="0 0 400 400"><g data-p="bg">${ground}</g>${inner}</svg>`
-	else inner = `<g data-p="bg">${ground}</g>${inner}`
-	return { W: 400, H, bg, inner: inner + extras(d, 400, H, line, H - 90, P), parts: P.parts }
+	const own = P.added(400, H, lineFill ?? d.tx) + extras(d, 400, H, line, H - 90, P)
+	if (H > 400) inner = `<g data-p="bg"><rect width="400" height="500" fill="${bg}"/></g>` + stack(d, 400, H, `<g data-p="bg">${ground}</g>${inner}`, own, (s) => `<svg y="50" width="400" height="400" viewBox="0 0 400 400">${s}</svg>`)
+	else inner = stack(d, 400, H, `<g data-p="bg">${ground}</g>${inner}`, own)
+	return { W: 400, H, bg, inner, parts: P.parts }
 }
 function phone(P, brand, x, y, fill) {
 	const t = P.words('phone', brand.phone, fill, PLAIN)
@@ -255,6 +356,10 @@ const FIGURES = {
 	mic: () => { const g = /<g transform="translate\(292 168\) rotate\(28\)">(.*?)<\/g>/s.exec(ART[template('pour').art])[1]; return `<g transform="rotate(28) scale(.8) translate(0 -78)">${g}</g>` },
 	friends: () => { const g = /<circle cx="142".*<\/g>/s.exec(ART[template('two').art])[0]; return `<g transform="scale(.82) translate(-200 -230)">${g}</g>` }
 }
+/** A small picture of a drawing or a shape, 100 by 100. */
+export const sketch = (key, bg = '#2456F0', ac = '#FFFFFF') => { const g = painter({}).figure('pic', key, 50, 50, SHAPES[key]?.[0] === 'Bar' || SHAPES[key]?.[0] === 'Line' ? 26 : 34, hex(bg, '#2456F0'), hex(ac, '#FFFFFF')); return `<rect width="100" height="100" fill="${hex(bg, '#2456F0')}"/>${g}` }
+/** A photo in one of its looks, 100 by 100. */
+export const photoLook = (src, o) => { const [defs, look] = tone(o); return isPicture(src) ? `${defs}<image href="${src}" width="100" height="100" preserveAspectRatio="xMidYMid slice" ${look}/>` : '' }
 export const RATIOS = { sq: '1:1', po: '4:5' }
 const ratio = (ra) => { const [a, b] = String(ra ?? '1:1').split(':').map(Number); return Math.max(0.4, Math.min(2.5, a / b || 1)) }
 
@@ -306,11 +411,10 @@ function drawOwn(d, brand) {
 		const z = Math.max(1, (d.pz ?? 100) / 100)
 		// A photo fills the part it is in; the picture size zooms into it.
 		const frame = full ? [0, 0, W, H] : band ? [0, 0, W, H - bh] : side ? [W / 2, 0, W / 2, H] : null
-		paper.part('pic').photo = true
-		if (frame) inner += wrap('pic', `<svg x="${n1(frame[0])}" y="${n1(frame[1])}" width="${n1(frame[2])}" height="${n1(frame[3])}">${picture(d.ph, frame[2] * (1 - z) / 2, frame[3] * (1 - z) / 2, frame[2] * z, frame[3] * z, 'preserveAspectRatio="xMidYMid slice"')}</svg>`)
-		else inner += wrap('pic', picture(d.ph, px - half, py - half, half * 2, half * 2, 'preserveAspectRatio="xMidYMid slice" style="clip-path: inset(0 round 14px)"'))
+		if (frame) inner += wrap('pic', `<svg x="${n1(frame[0])}" y="${n1(frame[1])}" width="${n1(frame[2])}" height="${n1(frame[3])}">${paper.photo('pic', d.ph, frame[2] * (1 - z) / 2, frame[3] * (1 - z) / 2, frame[2] * z, frame[3] * z, false)}</svg>`)
+		else inner += wrap('pic', paper.photo('pic', d.ph, px - half, py - half, half * 2, half * 2))
 		if (full) inner += '<g pointer-events="none">' + Array.from({ length: 24 }, (_, i) => `<rect y="${n1(H * (0.3 + i * 0.7 / 24))}" width="${n1(W)}" height="${n1(H * 0.7 / 24 + 0.6)}" fill="#0A0F1C" opacity="${(0.82 * ((i + 1) / 24) ** 0.8).toFixed(3)}"/>`).join('') + '</g>'
-	} else if (FIGURES[d.pic]) { const f = FIGURES[d.pic](); inner += wrap('pic', `<g transform="translate(${n1(px)} ${n1(py)}) scale(${(half / 112).toFixed(3)})">${paper.picture('pic', /^<g transform[^>]*>/.test(f) && tops(f).length === 1 ? f : `<g>${f}</g>`, GROUPS[d.pic]?.[0][2])}</g>`) }
+	} else if (FIGURES[d.pic] || SHAPES[d.pic]) inner += wrap('pic', paper.figure('pic', d.pic, px, py, half, side ? ac : bg, side ? bg : ac))
 	else if (d.pic === 'shape') inner += wrap('pic', paint(`<g transform="translate(${n1(px)} ${n1(py)}) scale(${(half / 108).toFixed(3)})"><circle r="100" fill="${side ? bg : ac}"/><path d="M-100 0A100 100 0 0 0 100 0Z" fill="${side ? ac : bg}" opacity=".32"/></g>`, 'pic'))
 
 	const word = (id, text, y, s, t, spacing) => (text ? wrap(id, `<text x="${n1(x)}" y="${n1(y)}" font-size="${n1(s)}" font-family="${t.font[0]}" font-weight="${t.font[1]}" fill="${t.fill}" text-anchor="${anchor}" letter-spacing="${spacing}">${esc(text)}</text>`) : '')
@@ -321,14 +425,70 @@ function drawOwn(d, brand) {
 		inner += wrap('name', nameTag(brand, x, H - 24, anchor, words('name', brand.name, ct, PLAIN)))
 		if (brand.phone && al === 'l' && !side) inner += phone(paper, brand, W - 28, H - 24, ct)
 	}
-	inner += paper.added(W, H, full ? '#FFFFFF' : tx)
-	return { W, H, bg, inner: inner + extras(d, W, H, band ? bg : full ? '#FFFFFF' : side ? tx : ac, band ? 62 : H - 90, paper), parts: paper.parts }
+	return { W, H, bg, inner: stack(d, W, H, inner, paper.added(W, H, full ? '#FFFFFF' : tx) + extras(d, W, H, band ? bg : full ? '#FFFFFF' : side ? tx : ac, band ? 62 : H - 90, paper)), parts: paper.parts }
+}
+
+/* ---------- a clip of a video ---------- */
+/** The logo as a small square: the picture, or the first letters of the name. */
+const badge = (brand, x, y, s) => (isPicture(brand.logo) ? `<rect x="${n1(x)}" y="${n1(y)}" width="${n1(s)}" height="${n1(s)}" rx="${n1(s * 0.22)}" fill="#FFFFFF"/>${picture(brand.logo, x + s * 0.06, y + s * 0.06, s * 0.88, s * 0.88, 'preserveAspectRatio="xMidYMid meet"')}` : `<rect x="${n1(x)}" y="${n1(y)}" width="${n1(s)}" height="${n1(s)}" rx="${n1(s * 0.22)}" fill="${hex(brand.c[0], '#2456F0')}"/><text x="${n1(x + s / 2)}" y="${n1(y + s * 0.68)}" text-anchor="middle" font-size="${n1(s * 0.52)}" font-family="Instrument Serif, Georgia, serif" fill="${ink(brand.c[0])}">${esc((brand.name ?? '').trim().split(/\s+/).map((w) => w[0] ?? '').join('').slice(0, 2).toUpperCase())}</text>`)
+/** Words in as large a size as fits in `width` and at most `most` lines. */
+function fit(text, [, , cw, k = 1], want, width, most) {
+	if (!text?.trim()) return { lines: [], size: 0, high: 0 }
+	let best
+	for (let n = 1; n <= most; n++) { const lines = split(text, n); const size = Math.min(want * k, width / (Math.max(...lines.map((l) => l.length)) * cw)); if (!best || size > best.size * 1.04) best = { lines, size } }
+	return { ...best, high: best.size * 1.04 * best.lines.length }
+}
+/** `d.sc`: larger words than on a post, away from what the apps cover. `d.film`: lies over a film, so it has no ground and no picture of its own. */
+function drawClip(d, brand) {
+	const wide = ratio(d.ra) > 1, [W, H] = wide ? [400 * ratio(d.ra), 400] : [400, 400 / ratio(d.ra)]
+	const [bg, tx, ac] = [hex(d.bg, '#2456F0'), hex(d.tx, '#FFFFFF'), hex(d.ac, '#DCE6FF')]
+	const font = FONTS[d.ft] ?? FONTS.serif, big = (d.fz ?? 100) / 100, z = (d.pz ?? 100) / 100
+	const photo = !d.film && d.pic === 'photo' && isPicture(d.ph), full = d.film || (d.ly === 'full' && photo)
+	const ly = d.film ? d.ly : full ? 'full' : d.ly === 'band' || d.ly === 'side' ? 'band' : d.ly === 'stack' ? 'stack' : 'classic'
+	const paper = painter(d), { wrap, paint, words } = paper
+	paper.part('bg').k.push({ raw: bg, now: bg })
+	let inner = d.film ? '' : `<g data-p="bg"><rect width="${n1(W)}" height="${n1(H)}" fill="${bg}"/></g>`
+	const al = d.al === 'l' || d.al === 'm' || d.al === 'r' ? d.al : ly === 'stack' ? 'm' : 'l'
+	const half = wide && (ly === 'classic' || ly === 'band') && !d.film
+	const gap = W * (wide ? 0.07 : 0.075), room = half ? W * 0.45 : ly === 'stack' ? W - gap * 2.1 : W - gap * 2
+	const x = al === 'l' ? gap : al === 'r' ? gap + room : half ? gap + room / 2 : W / 2
+	const top = fit(d.h, font, { stack: 82, band: wide ? 62 : 58, full: 62 }[ly] * big || (wide ? 62 : 71) * big, room, ly === 'band' && !wide ? 2 : ly === 'full' ? 3 : 4)
+	const low = fit(d.sub, PLAIN, 23, room, 2), space = top.high && low.high ? 11 : 0, high = top.high + space + low.high
+	const mark = d.end ? 83 : 0
+	let y, on = [tx, ac], P = null
+	if (ly === 'full') { y = H * (wide ? 0.9 : 0.775) - high; on = ['#FFFFFF', '#FFFFFF'] } else if (ly === 'stack') y = H * (wide ? 0.5 : 0.48) - (high + (mark && mark + 24)) / 2 + (mark && mark + 24)
+	else if (half) { y = H * 0.52 - high / 2; P = [W * 0.77, H / 2, H * 0.3] } else if (ly === 'band') { y = H * 0.53 + 30; P = [W / 2, H * (d.nm ? 0.363 : 0.3), W * (d.nm ? 0.255 : 0.33)]; on = [ink(ac), ink(ac)] } else { y = H * (d.nm ? 0.23 : 0.16); const from = y + high + 22; P = [W / 2, (from + H * 0.86) / 2, Math.min(W * 0.37, (H * 0.86 - from) / 2)] }
+	if (d.film && ly !== 'stack') on = [tx, ac]
+	const dark = '#0A0F1C'
+	if (ly === 'full' && photo) {
+		inner += wrap('pic', `<svg width="${n1(W)}" height="${n1(H)}">${paper.photo('pic', d.ph, W * (1 - z) / 2, H * (1 - z) / 2, W * z, H * z, false)}</svg>`)
+		inner += `<g pointer-events="none"><defs><linearGradient id="clip-shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${dark}" stop-opacity=".5"/><stop offset=".24" stop-color="${dark}" stop-opacity=".05"/><stop offset=".42" stop-color="${dark}" stop-opacity=".12"/><stop offset=".72" stop-color="${dark}" stop-opacity=".78"/><stop offset="1" stop-color="${dark}" stop-opacity=".86"/></linearGradient></defs><rect width="${n1(W)}" height="${n1(H)}" fill="url(#clip-shade)"/></g>`
+	}
+	if (ly === 'stack' && !d.film) inner += wrap('deco', paint(`<g opacity=".16"><circle cx="${n1(W * 0.92)}" cy="${n1(H * 0.12)}" r="136" fill="${ac}"/><circle cx="${n1(W * 0.06)}" cy="${n1(H * 0.9)}" r="176" fill="${ac}"/></g>`, 'deco'))
+	if (ly === 'band' && !d.film) inner += wrap('band', paint(wide ? `<rect x="${n1(W * 0.56)}" width="${n1(W * 0.44)}" height="${n1(H)}" fill="${ac}"/>` : `<rect y="${n1(H * 0.53)}" width="${n1(W)}" height="${n1(H * 0.47)}" fill="${ac}"/>`, 'band'))
+	if (P && !d.film && d.pic !== 'none') {
+		const q = Math.max(20, P[2]) * z
+		if (photo) inner += wrap('pic', paper.photo('pic', d.ph, P[0] - q, P[1] - q, q * 2, q * 2))
+		else if (FIGURES[d.pic] || SHAPES[d.pic]) inner += wrap('pic', paper.figure('pic', d.pic, P[0], P[1], q * 1.1, bg, ly === 'band' && wide ? bg : ac))
+		else { const [a, b] = ly === 'band' && wide ? [bg, ac] : [ac, bg]; paper.part('pic'); inner += wrap('pic', paint(`<g transform="translate(${n1(P[0])} ${n1(P[1])}) scale(${n2(q / 100)})"><circle r="100" fill="${a}"/><path d="M-100 0A100 100 0 0 0 100 0Z" fill="${b}" opacity=".32"/></g>`, 'pic')) }
+	}
+	const anchor = { l: 'start', m: 'middle', r: 'end' }[al]
+	const write = (id, text, at, size, t) => wrap(id, `<text x="${n1(x)}" y="${n1(at)}" font-size="${n1(size)}" font-family="${t.font[0]}" font-weight="${t.font[1]}" fill="${t.fill}" text-anchor="${anchor}">${esc(text)}</text>`)
+	const th = { ...words('h', d.h ?? '', on[0], font), font }, ts = words('sub', d.sub ?? '', on[1], PLAIN)
+	if (mark) { paper.part('logo'); inner += wrap('logo', badge(brand, W / 2 - mark / 2, y - mark - 24, mark)) }
+	top.lines.forEach((text, i) => { inner += write('h', text, y + top.size * (0.8 + i * 1.04), top.size, th) })
+	low.lines.forEach((text, i) => { inner += write('sub', text, y + top.high + space + low.size * (0.8 + i * 1.04), low.size, ts) })
+	if (d.nm && !d.end) {
+		const s = 34, ny = H * (wide ? 0.09 : 0.145), t = words('name', brand.name, d.film || full ? '#FFFFFF' : tx, PLAIN)
+		inner += wrap('name', `<g>${badge(brand, gap, ny, s)}<text x="${n1(gap + s * 1.28)}" y="${n1(ny + s * 0.66)}" font-size="${n1(s * 0.46)}" font-weight="${t.font[1]}" font-family="${t.font[0]}" fill="${t.fill}">${esc(t.words)}</text></g>`)
+	}
+	return { W, H, bg: d.film ? 'none' : bg, inner: stack(d, W, H, inner, paper.added(W, H, on[0]) + extras(d, W, H, d.film || full ? '#FFFFFF' : ac, H * (wide ? 0.2 : 0.21), paper)), parts: paper.parts }
 }
 
 /** The drawing of a design for a brand: its size, its background colour and what is inside the <svg>. */
 export function draw(d, brand) {
 	if (d.src) return { W: 400, H: 400, bg: '#FFFFFF', inner: isPicture(d.src) || /^https?:\/\/[^"<>]+$/.test(d.src) ? picture(d.src, 0, 0, 400, 400, 'preserveAspectRatio="xMidYMid slice"') : '', parts: {} }
-	return template(d.art) ? drawArt(d, brand) : drawOwn(d, brand)
+	return d.sc ? drawClip(d, brand) : template(d.art) ? drawArt(d, brand) : drawOwn(d, brand)
 }
 
 /** A new design from a template. */

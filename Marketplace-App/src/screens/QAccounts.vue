@@ -1,30 +1,19 @@
 <template>
-	<div style="font-family: 'Geist', 'Inter', system-ui, sans-serif; font-size: 14px; line-height: 1.5; color: #101114; background: #fff; -webkit-font-smoothing: antialiased; background: #F4F5F8; position: relative; width: 100%; height: 100dvh; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; font-size: 16px">
-		<header style="flex: none; padding: calc(env(safe-area-inset-top) + 12px) 20px 10px; display: flex; align-items: center; gap: 10px; min-height: 48px">
-			<a href="/home" aria-label="Back" style="width: 44px; height: 44px; margin-left: -12px; display: flex; align-items: center; justify-content: center">
-				<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none">
-					<path d="m15 5-7 7 7 7" />
-				</svg>
-			</a>
-			<h1 style="margin: 0; flex: 1; font-size: 18px; font-weight: 600; letter-spacing: -0.02em">Accounts</h1>
-		</header>
-		<main style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 6px 20px 24px">
-			<div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: #fff; border: 1px solid #E3E4E9">
-				<svg aria-hidden="true" width="40" height="40" viewBox="0 0 32 32" style="flex: none; border-radius: 10px">
-					<rect width="32" height="32" fill="#2456F0" />
-					<text x="16" y="22" text-anchor="middle" font-size="17" font-family="'Instrument Serif', Georgia, serif" fill="#fff">NC</text>
-				</svg>
-				<span style="flex: 1; font-weight: 600">Northside Club</span>
-				<a href="/brands" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #fff; color: #101114; border: 1px solid #D3D6DE; box-shadow: 0 1px 2px rgba(16,17,20,.05); padding: 0 14px">Switch</a>
+	<div class="acc">
+		<Phone title="Accounts" back="/menu">
+			<div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 22px; background: #fff; box-shadow: var(--lift)">
+				<BrandMark :brand="brandOf()" :size="44" />
+				<span style="flex: 1; font-weight: 600">{{ brandOf().name }}</span>
+				<a href="/brands" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #fff; color: #101114; border: 1px solid #D3D6DE; box-shadow: 0 1px 2px rgba(16,17,20,.05); padding: 0 14px">Switch</a>
 			</div>
 			<div style="margin-top: 16px">
 				<template v-if="v.gone">
 					<div role="status" style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px; padding: 6px 6px 6px 14px; border-radius: 12px; background: #101114; color: #fff; font-weight: 500">
 						<span style="flex: 1">{{ v.gmsg }}</span>
-						<button type="button" @click="v.undo" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: transparent; color: #101114; border: 1px solid transparent; color: #fff; text-decoration: underline">Close</button>
+						<button type="button" @click="v.undo" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: transparent; color: #101114; border: 1px solid transparent; color: #fff; text-decoration: underline">Close</button>
 					</div>
 				</template> <div style="display: flex; flex-direction: column; gap: 12px">
-					<section aria-label="Facebook" style="background: #fff; border: 1px solid #E3E4E9; border-radius: 16px; box-shadow: 0 1px 2px rgba(16,17,20,.05)">
+					<section aria-label="Facebook" style="background: #fff; border-radius: 22px; box-shadow: var(--lift)">
 						<div style="display: flex; align-items: center; gap: 8px; min-height: 70px; padding: 0 12px"> <template v-if="v.has_fb">
 								<button type="button" @click="v.tg_fb" :aria-expanded="v.op_fb" aria-label="Facebook accounts" style="border: 0; background: none; color: #101114; text-align: left; cursor: pointer; flex: 1; min-width: 0; min-height: 62px; padding: 0; display: flex; align-items: center; gap: 12px; font: 400 16px/1.4 'Geist', 'Inter', system-ui, sans-serif">
 									<svg role="img" aria-label="Facebook" width="34" height="34" viewBox="0 0 24 24" style="flex: none">
@@ -42,7 +31,7 @@
 									</span>
 								</button>
 								<template v-if="v.qb_fb">
-									<button type="button" @click="v.qf_fb" aria-label="Reconnect Facebook" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #2152F3; color: #fff; border: 1px solid #1B45D0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35); padding: 0 14px">Reconnect</button>
+									<button type="button" @click="v.qf_fb" aria-label="Reconnect Facebook" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: linear-gradient(180deg, #3A69FF, #2152F3); color: #fff; border: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35); padding: 0 14px">Reconnect</button>
 								</template>
 							</template> <template v-if="v.no_fb">
 								<span style="flex: 1; display: flex; align-items: center; gap: 12px">
@@ -53,12 +42,12 @@
 									<span style="font-weight: 600; font-size: 16px; line-height: 1.4">Facebook</span>
 								</span>
 								<span v-if="v.off_fb" style="color: #5A5E69">Coming soon</span>
-								<button v-if="v.can_fb" type="button" @click="v.ad_fb" aria-label="Connect Facebook" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #fff; color: #101114; border: 1px solid #D3D6DE; box-shadow: 0 1px 2px rgba(16,17,20,.05); padding: 0 14px">Connect</button>
+								<button v-if="v.can_fb" type="button" @click="v.ad_fb" aria-label="Connect Facebook" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #fff; color: #101114; border: 1px solid #D3D6DE; box-shadow: 0 1px 2px rgba(16,17,20,.05); padding: 0 14px">Connect</button>
 							</template>
 						</div> <template v-if="v.op_fb">
 							<div style="padding: 0 12px 12px">
 								<template v-for="(a, a_i) in v.L_fb" :key="a_i">
-									<div style="padding: 4px 12px; margin-bottom: 10px; border: 1px solid #E3E4E9; border-radius: 12px; background: #FAFBFD">
+									<div style="padding: 4px 12px; margin-bottom: 10px; border-radius: 18px; background: #F1F5FF">
 										<div style="display: flex; align-items: center; gap: 10px; min-height: 52px">
 											<span aria-hidden="true" style="flex: none; width: 30px; height: 30px; border-radius: 99px; background: #EDF1FF; color: #1B43C9; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">{{ a.ini }}</span>
 											<span style="flex: 1; min-width: 0; font-weight: 500; line-height: 1.3">{{ a.who }}<template v-if="a.bad">
@@ -66,9 +55,9 @@
 												</template>
 											</span>
 											<template v-if="a.bad">
-												<button type="button" @click="a.fix" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #2152F3; color: #fff; border: 1px solid #1B45D0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35); padding: 0 12px">Reconnect</button>
+												<button type="button" @click="a.fix" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: linear-gradient(180deg, #3A69FF, #2152F3); color: #fff; border: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35); padding: 0 12px">Reconnect</button>
 											</template>
-											<button type="button" @click="a.cut" :aria-label="a.cl" title="Disconnect" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: transparent; color: #101114; border: 1px solid transparent; width: 44px; padding: 0; margin-right: -10px; color: #5A5E69">
+											<button type="button" @click="a.cut" :aria-label="a.cl" title="Disconnect" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: transparent; color: #101114; border: 1px solid transparent; width: 44px; padding: 0; margin-right: -10px; color: #5A5E69">
 												<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none">
 													<path d="M6 6l12 12M18 6 6 18" />
 												</svg>
@@ -84,14 +73,14 @@
 										</template>
 									</div>
 								</template>
-								<button type="button" @click="v.ad_fb" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #fff; color: #101114; border: 1px solid #D3D6DE; box-shadow: 0 1px 2px rgba(16,17,20,.05); width: 100%">
+								<button type="button" @click="v.ad_fb" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #fff; color: #101114; border: 1px solid #D3D6DE; box-shadow: 0 1px 2px rgba(16,17,20,.05); width: 100%">
 									<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none">
 										<path d="M12 5v14M5 12h14" />
 									</svg>Use a different Facebook account</button>
 							</div>
 						</template>
 					</section>
-					<section aria-label="Instagram" style="background: #fff; border: 1px solid #E3E4E9; border-radius: 16px; box-shadow: 0 1px 2px rgba(16,17,20,.05)">
+					<section aria-label="Instagram" style="background: #fff; border-radius: 22px; box-shadow: var(--lift)">
 						<div style="display: flex; align-items: center; gap: 8px; min-height: 70px; padding: 0 12px"> <template v-if="v.has_ig">
 								<button type="button" @click="v.tg_ig" :aria-expanded="v.op_ig" aria-label="Instagram accounts" style="border: 0; background: none; color: #101114; text-align: left; cursor: pointer; flex: 1; min-width: 0; min-height: 62px; padding: 0; display: flex; align-items: center; gap: 12px; font: 400 16px/1.4 'Geist', 'Inter', system-ui, sans-serif">
 									<svg role="img" aria-label="Instagram" width="34" height="34" viewBox="0 0 24 24" style="flex: none">
@@ -111,7 +100,7 @@
 									</span>
 								</button>
 								<template v-if="v.qb_ig">
-									<button type="button" @click="v.qf_ig" aria-label="Reconnect Instagram" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #2152F3; color: #fff; border: 1px solid #1B45D0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35); padding: 0 14px">Reconnect</button>
+									<button type="button" @click="v.qf_ig" aria-label="Reconnect Instagram" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: linear-gradient(180deg, #3A69FF, #2152F3); color: #fff; border: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35); padding: 0 14px">Reconnect</button>
 								</template>
 							</template> <template v-if="v.no_ig">
 								<span style="flex: 1; display: flex; align-items: center; gap: 12px">
@@ -124,12 +113,12 @@
 									<span style="font-weight: 600; font-size: 16px; line-height: 1.4">Instagram</span>
 								</span>
 								<span v-if="v.off_ig" style="color: #5A5E69">Coming soon</span>
-								<button v-if="v.can_ig" type="button" @click="v.ad_ig" aria-label="Connect Instagram" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #fff; color: #101114; border: 1px solid #D3D6DE; box-shadow: 0 1px 2px rgba(16,17,20,.05); padding: 0 14px">Connect</button>
+								<button v-if="v.can_ig" type="button" @click="v.ad_ig" aria-label="Connect Instagram" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #fff; color: #101114; border: 1px solid #D3D6DE; box-shadow: 0 1px 2px rgba(16,17,20,.05); padding: 0 14px">Connect</button>
 							</template>
 						</div> <template v-if="v.op_ig">
 							<div style="padding: 0 12px 12px">
 								<template v-for="(a, a_i) in v.L_ig" :key="a_i">
-									<div style="padding: 4px 12px; margin-bottom: 10px; border: 1px solid #E3E4E9; border-radius: 12px; background: #FAFBFD">
+									<div style="padding: 4px 12px; margin-bottom: 10px; border-radius: 18px; background: #F1F5FF">
 										<div style="display: flex; align-items: center; gap: 10px; min-height: 52px">
 											<span aria-hidden="true" style="flex: none; width: 30px; height: 30px; border-radius: 99px; background: #EDF1FF; color: #1B43C9; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">{{ a.ini }}</span>
 											<span style="flex: 1; min-width: 0; font-weight: 500; line-height: 1.3">{{ a.who }}<template v-if="a.bad">
@@ -137,9 +126,9 @@
 												</template>
 											</span>
 											<template v-if="a.bad">
-												<button type="button" @click="a.fix" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #2152F3; color: #fff; border: 1px solid #1B45D0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35); padding: 0 12px">Reconnect</button>
+												<button type="button" @click="a.fix" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: linear-gradient(180deg, #3A69FF, #2152F3); color: #fff; border: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35); padding: 0 12px">Reconnect</button>
 											</template>
-											<button type="button" @click="a.cut" :aria-label="a.cl" title="Disconnect" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: transparent; color: #101114; border: 1px solid transparent; width: 44px; padding: 0; margin-right: -10px; color: #5A5E69">
+											<button type="button" @click="a.cut" :aria-label="a.cl" title="Disconnect" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: transparent; color: #101114; border: 1px solid transparent; width: 44px; padding: 0; margin-right: -10px; color: #5A5E69">
 												<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none">
 													<path d="M6 6l12 12M18 6 6 18" />
 												</svg>
@@ -155,14 +144,14 @@
 										</template>
 									</div>
 								</template>
-								<button type="button" @click="v.ad_ig" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #fff; color: #101114; border: 1px solid #D3D6DE; box-shadow: 0 1px 2px rgba(16,17,20,.05); width: 100%">
+								<button type="button" @click="v.ad_ig" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #fff; color: #101114; border: 1px solid #D3D6DE; box-shadow: 0 1px 2px rgba(16,17,20,.05); width: 100%">
 									<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none">
 										<path d="M12 5v14M5 12h14" />
 									</svg>Use a different Instagram account</button>
 							</div>
 						</template>
 					</section>
-					<section aria-label="LinkedIn" style="background: #fff; border: 1px solid #E3E4E9; border-radius: 16px; box-shadow: 0 1px 2px rgba(16,17,20,.05)">
+					<section aria-label="LinkedIn" style="background: #fff; border-radius: 22px; box-shadow: var(--lift)">
 						<div style="display: flex; align-items: center; gap: 8px; min-height: 70px; padding: 0 12px"> <template v-if="v.has_li">
 								<button type="button" @click="v.tg_li" :aria-expanded="v.op_li" aria-label="LinkedIn accounts" style="border: 0; background: none; color: #101114; text-align: left; cursor: pointer; flex: 1; min-width: 0; min-height: 62px; padding: 0; display: flex; align-items: center; gap: 12px; font: 400 16px/1.4 'Geist', 'Inter', system-ui, sans-serif">
 									<svg role="img" aria-label="LinkedIn" width="34" height="34" viewBox="0 0 24 24" style="flex: none">
@@ -180,7 +169,7 @@
 									</span>
 								</button>
 								<template v-if="v.qb_li">
-									<button type="button" @click="v.qf_li" aria-label="Reconnect LinkedIn" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #2152F3; color: #fff; border: 1px solid #1B45D0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35); padding: 0 14px">Reconnect</button>
+									<button type="button" @click="v.qf_li" aria-label="Reconnect LinkedIn" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: linear-gradient(180deg, #3A69FF, #2152F3); color: #fff; border: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35); padding: 0 14px">Reconnect</button>
 								</template>
 							</template> <template v-if="v.no_li">
 								<span style="flex: 1; display: flex; align-items: center; gap: 12px">
@@ -191,12 +180,12 @@
 									<span style="font-weight: 600; font-size: 16px; line-height: 1.4">LinkedIn</span>
 								</span>
 								<span v-if="v.off_li" style="color: #5A5E69">Coming soon</span>
-								<button v-if="v.can_li" type="button" @click="v.ad_li" aria-label="Connect LinkedIn" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #fff; color: #101114; border: 1px solid #D3D6DE; box-shadow: 0 1px 2px rgba(16,17,20,.05); padding: 0 14px">Connect</button>
+								<button v-if="v.can_li" type="button" @click="v.ad_li" aria-label="Connect LinkedIn" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #fff; color: #101114; border: 1px solid #D3D6DE; box-shadow: 0 1px 2px rgba(16,17,20,.05); padding: 0 14px">Connect</button>
 							</template>
 						</div> <template v-if="v.op_li">
 							<div style="padding: 0 12px 12px">
 								<template v-for="(a, a_i) in v.L_li" :key="a_i">
-									<div style="padding: 4px 12px; margin-bottom: 10px; border: 1px solid #E3E4E9; border-radius: 12px; background: #FAFBFD">
+									<div style="padding: 4px 12px; margin-bottom: 10px; border-radius: 18px; background: #F1F5FF">
 										<div style="display: flex; align-items: center; gap: 10px; min-height: 52px">
 											<span aria-hidden="true" style="flex: none; width: 30px; height: 30px; border-radius: 99px; background: #EDF1FF; color: #1B43C9; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">{{ a.ini }}</span>
 											<span style="flex: 1; min-width: 0; font-weight: 500; line-height: 1.3">{{ a.who }}<template v-if="a.bad">
@@ -204,9 +193,9 @@
 												</template>
 											</span>
 											<template v-if="a.bad">
-												<button type="button" @click="a.fix" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #2152F3; color: #fff; border: 1px solid #1B45D0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35); padding: 0 12px">Reconnect</button>
+												<button type="button" @click="a.fix" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: linear-gradient(180deg, #3A69FF, #2152F3); color: #fff; border: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35); padding: 0 12px">Reconnect</button>
 											</template>
-											<button type="button" @click="a.cut" :aria-label="a.cl" title="Disconnect" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: transparent; color: #101114; border: 1px solid transparent; width: 44px; padding: 0; margin-right: -10px; color: #5A5E69">
+											<button type="button" @click="a.cut" :aria-label="a.cl" title="Disconnect" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: transparent; color: #101114; border: 1px solid transparent; width: 44px; padding: 0; margin-right: -10px; color: #5A5E69">
 												<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none">
 													<path d="M6 6l12 12M18 6 6 18" />
 												</svg>
@@ -222,14 +211,14 @@
 										</template>
 									</div>
 								</template>
-								<button type="button" @click="v.ad_li" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #fff; color: #101114; border: 1px solid #D3D6DE; box-shadow: 0 1px 2px rgba(16,17,20,.05); width: 100%">
+								<button type="button" @click="v.ad_li" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #fff; color: #101114; border: 1px solid #D3D6DE; box-shadow: 0 1px 2px rgba(16,17,20,.05); width: 100%">
 									<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none">
 										<path d="M12 5v14M5 12h14" />
 									</svg>Use a different LinkedIn account</button>
 							</div>
 						</template>
 					</section>
-					<section aria-label="Google" style="background: #fff; border: 1px solid #E3E4E9; border-radius: 16px; box-shadow: 0 1px 2px rgba(16,17,20,.05)">
+					<section aria-label="Google" style="background: #fff; border-radius: 22px; box-shadow: var(--lift)">
 						<div style="display: flex; align-items: center; gap: 8px; min-height: 70px; padding: 0 12px"> <template v-if="v.has_g">
 								<button type="button" @click="v.tg_g" :aria-expanded="v.op_g" aria-label="Google accounts" style="border: 0; background: none; color: #101114; text-align: left; cursor: pointer; flex: 1; min-width: 0; min-height: 62px; padding: 0; display: flex; align-items: center; gap: 12px; font: 400 16px/1.4 'Geist', 'Inter', system-ui, sans-serif">
 									<svg role="img" aria-label="Google" width="34" height="34" viewBox="0 0 24 24" style="flex: none">
@@ -248,7 +237,7 @@
 									</span>
 								</button>
 								<template v-if="v.qb_g">
-									<button type="button" @click="v.qf_g" aria-label="Reconnect Google" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #2152F3; color: #fff; border: 1px solid #1B45D0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35); padding: 0 14px">Reconnect</button>
+									<button type="button" @click="v.qf_g" aria-label="Reconnect Google" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: linear-gradient(180deg, #3A69FF, #2152F3); color: #fff; border: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35); padding: 0 14px">Reconnect</button>
 								</template>
 							</template> <template v-if="v.no_g">
 								<span style="flex: 1; display: flex; align-items: center; gap: 12px">
@@ -260,12 +249,12 @@
 									<span style="font-weight: 600; font-size: 16px; line-height: 1.4">Google</span>
 								</span>
 								<span v-if="v.off_g" style="color: #5A5E69">Coming soon</span>
-								<button v-if="v.can_g" type="button" @click="v.ad_g" aria-label="Connect Google" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #fff; color: #101114; border: 1px solid #D3D6DE; box-shadow: 0 1px 2px rgba(16,17,20,.05); padding: 0 14px">Connect</button>
+								<button v-if="v.can_g" type="button" @click="v.ad_g" aria-label="Connect Google" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #fff; color: #101114; border: 1px solid #D3D6DE; box-shadow: 0 1px 2px rgba(16,17,20,.05); padding: 0 14px">Connect</button>
 							</template>
 						</div> <template v-if="v.op_g">
 							<div style="padding: 0 12px 12px">
 								<template v-for="(a, a_i) in v.L_g" :key="a_i">
-									<div style="padding: 4px 12px; margin-bottom: 10px; border: 1px solid #E3E4E9; border-radius: 12px; background: #FAFBFD">
+									<div style="padding: 4px 12px; margin-bottom: 10px; border-radius: 18px; background: #F1F5FF">
 										<div style="display: flex; align-items: center; gap: 10px; min-height: 52px">
 											<span aria-hidden="true" style="flex: none; width: 30px; height: 30px; border-radius: 99px; background: #EDF1FF; color: #1B43C9; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">{{ a.ini }}</span>
 											<span style="flex: 1; min-width: 0; font-weight: 500; line-height: 1.3">{{ a.who }}<template v-if="a.bad">
@@ -273,9 +262,9 @@
 												</template>
 											</span>
 											<template v-if="a.bad">
-												<button type="button" @click="a.fix" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #2152F3; color: #fff; border: 1px solid #1B45D0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35); padding: 0 12px">Reconnect</button>
+												<button type="button" @click="a.fix" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: linear-gradient(180deg, #3A69FF, #2152F3); color: #fff; border: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35); padding: 0 12px">Reconnect</button>
 											</template>
-											<button type="button" @click="a.cut" :aria-label="a.cl" title="Disconnect" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: transparent; color: #101114; border: 1px solid transparent; width: 44px; padding: 0; margin-right: -10px; color: #5A5E69">
+											<button type="button" @click="a.cut" :aria-label="a.cl" title="Disconnect" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: transparent; color: #101114; border: 1px solid transparent; width: 44px; padding: 0; margin-right: -10px; color: #5A5E69">
 												<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none">
 													<path d="M6 6l12 12M18 6 6 18" />
 												</svg>
@@ -291,14 +280,14 @@
 										</template>
 									</div>
 								</template>
-								<button type="button" @click="v.ad_g" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #fff; color: #101114; border: 1px solid #D3D6DE; box-shadow: 0 1px 2px rgba(16,17,20,.05); width: 100%">
+								<button type="button" @click="v.ad_g" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #fff; color: #101114; border: 1px solid #D3D6DE; box-shadow: 0 1px 2px rgba(16,17,20,.05); width: 100%">
 									<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none">
 										<path d="M12 5v14M5 12h14" />
 									</svg>Use a different Google account</button>
 							</div>
 						</template>
 					</section>
-					<section aria-label="X" style="background: #fff; border: 1px solid #E3E4E9; border-radius: 16px; box-shadow: 0 1px 2px rgba(16,17,20,.05)">
+					<section aria-label="X" style="background: #fff; border-radius: 22px; box-shadow: var(--lift)">
 						<div style="display: flex; align-items: center; gap: 8px; min-height: 70px; padding: 0 12px"> <template v-if="v.has_x">
 								<button type="button" @click="v.tg_x" :aria-expanded="v.op_x" aria-label="X accounts" style="border: 0; background: none; color: #101114; text-align: left; cursor: pointer; flex: 1; min-width: 0; min-height: 62px; padding: 0; display: flex; align-items: center; gap: 12px; font: 400 16px/1.4 'Geist', 'Inter', system-ui, sans-serif">
 									<svg role="img" aria-label="X" width="34" height="34" viewBox="0 0 24 24" style="flex: none">
@@ -317,7 +306,7 @@
 									</span>
 								</button>
 								<template v-if="v.qb_x">
-									<button type="button" @click="v.qf_x" aria-label="Reconnect X" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #2152F3; color: #fff; border: 1px solid #1B45D0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35); padding: 0 14px">Reconnect</button>
+									<button type="button" @click="v.qf_x" aria-label="Reconnect X" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: linear-gradient(180deg, #3A69FF, #2152F3); color: #fff; border: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35); padding: 0 14px">Reconnect</button>
 								</template>
 							</template> <template v-if="v.no_x">
 								<span style="flex: 1; display: flex; align-items: center; gap: 12px">
@@ -330,12 +319,12 @@
 									</span>
 								</span>
 								<span v-if="v.off_x" style="color: #5A5E69">Coming soon</span>
-								<button v-if="v.can_x" type="button" @click="v.ad_x" aria-label="Connect X" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #fff; color: #101114; border: 1px solid #D3D6DE; box-shadow: 0 1px 2px rgba(16,17,20,.05); padding: 0 14px">Connect</button>
+								<button v-if="v.can_x" type="button" @click="v.ad_x" aria-label="Connect X" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #fff; color: #101114; border: 1px solid #D3D6DE; box-shadow: 0 1px 2px rgba(16,17,20,.05); padding: 0 14px">Connect</button>
 							</template>
 						</div> <template v-if="v.op_x">
 							<div style="padding: 0 12px 12px">
 								<template v-for="(a, a_i) in v.L_x" :key="a_i">
-									<div style="padding: 4px 12px; margin-bottom: 10px; border: 1px solid #E3E4E9; border-radius: 12px; background: #FAFBFD">
+									<div style="padding: 4px 12px; margin-bottom: 10px; border-radius: 18px; background: #F1F5FF">
 										<div style="display: flex; align-items: center; gap: 10px; min-height: 52px">
 											<span aria-hidden="true" style="flex: none; width: 30px; height: 30px; border-radius: 99px; background: #EDF1FF; color: #1B43C9; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">{{ a.ini }}</span>
 											<span style="flex: 1; min-width: 0; font-weight: 500; line-height: 1.3">{{ a.who }}<template v-if="a.bad">
@@ -343,9 +332,9 @@
 												</template>
 											</span>
 											<template v-if="a.bad">
-												<button type="button" @click="a.fix" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #2152F3; color: #fff; border: 1px solid #1B45D0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35); padding: 0 12px">Reconnect</button>
+												<button type="button" @click="a.fix" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: linear-gradient(180deg, #3A69FF, #2152F3); color: #fff; border: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35); padding: 0 12px">Reconnect</button>
 											</template>
-											<button type="button" @click="a.cut" :aria-label="a.cl" title="Disconnect" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: transparent; color: #101114; border: 1px solid transparent; width: 44px; padding: 0; margin-right: -10px; color: #5A5E69">
+											<button type="button" @click="a.cut" :aria-label="a.cl" title="Disconnect" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: transparent; color: #101114; border: 1px solid transparent; width: 44px; padding: 0; margin-right: -10px; color: #5A5E69">
 												<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none">
 													<path d="M6 6l12 12M18 6 6 18" />
 												</svg>
@@ -361,14 +350,14 @@
 										</template>
 									</div>
 								</template>
-								<button type="button" @click="v.ad_x" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #fff; color: #101114; border: 1px solid #D3D6DE; box-shadow: 0 1px 2px rgba(16,17,20,.05); width: 100%">
+								<button type="button" @click="v.ad_x" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #fff; color: #101114; border: 1px solid #D3D6DE; box-shadow: 0 1px 2px rgba(16,17,20,.05); width: 100%">
 									<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none">
 										<path d="M12 5v14M5 12h14" />
 									</svg>Use a different X account</button>
 							</div>
 						</template>
 					</section>
-					<section aria-label="YouTube" style="background: #fff; border: 1px solid #E3E4E9; border-radius: 16px; box-shadow: 0 1px 2px rgba(16,17,20,.05)">
+					<section aria-label="YouTube" style="background: #fff; border-radius: 22px; box-shadow: var(--lift)">
 						<div style="display: flex; align-items: center; gap: 8px; min-height: 70px; padding: 0 12px"> <template v-if="v.has_yt">
 								<button type="button" @click="v.tg_yt" :aria-expanded="v.op_yt" aria-label="YouTube accounts" style="border: 0; background: none; color: #101114; text-align: left; cursor: pointer; flex: 1; min-width: 0; min-height: 62px; padding: 0; display: flex; align-items: center; gap: 12px; font: 400 16px/1.4 'Geist', 'Inter', system-ui, sans-serif">
 									<svg role="img" aria-label="YouTube" width="34" height="34" viewBox="0 0 24 24" style="flex: none">
@@ -386,7 +375,7 @@
 									</span>
 								</button>
 								<template v-if="v.qb_yt">
-									<button type="button" @click="v.qf_yt" aria-label="Reconnect YouTube" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #2152F3; color: #fff; border: 1px solid #1B45D0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35); padding: 0 14px">Reconnect</button>
+									<button type="button" @click="v.qf_yt" aria-label="Reconnect YouTube" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: linear-gradient(180deg, #3A69FF, #2152F3); color: #fff; border: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35); padding: 0 14px">Reconnect</button>
 								</template>
 							</template> <template v-if="v.no_yt">
 								<span style="flex: 1; display: flex; align-items: center; gap: 12px">
@@ -398,12 +387,12 @@
 									</span>
 								</span>
 								<span v-if="v.off_yt" style="color: #5A5E69">Coming soon</span>
-								<button v-if="v.can_yt" type="button" @click="v.ad_yt" aria-label="Connect YouTube" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #fff; color: #101114; border: 1px solid #D3D6DE; box-shadow: 0 1px 2px rgba(16,17,20,.05); padding: 0 14px">Connect</button>
+								<button v-if="v.can_yt" type="button" @click="v.ad_yt" aria-label="Connect YouTube" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #fff; color: #101114; border: 1px solid #D3D6DE; box-shadow: 0 1px 2px rgba(16,17,20,.05); padding: 0 14px">Connect</button>
 							</template>
 						</div> <template v-if="v.op_yt">
 							<div style="padding: 0 12px 12px">
 								<template v-for="(a, a_i) in v.L_yt" :key="a_i">
-									<div style="padding: 4px 12px; margin-bottom: 10px; border: 1px solid #E3E4E9; border-radius: 12px; background: #FAFBFD">
+									<div style="padding: 4px 12px; margin-bottom: 10px; border-radius: 18px; background: #F1F5FF">
 										<div style="display: flex; align-items: center; gap: 10px; min-height: 52px">
 											<span aria-hidden="true" style="flex: none; width: 30px; height: 30px; border-radius: 99px; background: #EDF1FF; color: #1B43C9; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">{{ a.ini }}</span>
 											<span style="flex: 1; min-width: 0; font-weight: 500; line-height: 1.3">{{ a.who }}<template v-if="a.bad">
@@ -411,9 +400,9 @@
 												</template>
 											</span>
 											<template v-if="a.bad">
-												<button type="button" @click="a.fix" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #2152F3; color: #fff; border: 1px solid #1B45D0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35); padding: 0 12px">Reconnect</button>
+												<button type="button" @click="a.fix" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: linear-gradient(180deg, #3A69FF, #2152F3); color: #fff; border: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35); padding: 0 12px">Reconnect</button>
 											</template>
-											<button type="button" @click="a.cut" :aria-label="a.cl" title="Disconnect" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: transparent; color: #101114; border: 1px solid transparent; width: 44px; padding: 0; margin-right: -10px; color: #5A5E69">
+											<button type="button" @click="a.cut" :aria-label="a.cl" title="Disconnect" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: transparent; color: #101114; border: 1px solid transparent; width: 44px; padding: 0; margin-right: -10px; color: #5A5E69">
 												<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none">
 													<path d="M6 6l12 12M18 6 6 18" />
 												</svg>
@@ -429,7 +418,7 @@
 										</template>
 									</div>
 								</template>
-								<button type="button" @click="v.ad_yt" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #fff; color: #101114; border: 1px solid #D3D6DE; box-shadow: 0 1px 2px rgba(16,17,20,.05); width: 100%">
+								<button type="button" @click="v.ad_yt" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #fff; color: #101114; border: 1px solid #D3D6DE; box-shadow: 0 1px 2px rgba(16,17,20,.05); width: 100%">
 									<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none">
 										<path d="M12 5v14M5 12h14" />
 									</svg>Use a different YouTube account</button>
@@ -438,8 +427,7 @@
 					</section>
 				</div>
 			</div>
-		</main>
-		<TabBar />
+		</Phone>
 		<template v-if="v.adding">
 			<div style="position: absolute; inset: 0; z-index: 9; display: flex; align-items: flex-end">
 				<button type="button" aria-label="Close" @click="v.close" style="position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: rgba(16,17,20,.45); cursor: default"></button>
@@ -490,17 +478,17 @@
 								<div style="color: #5A5E69">Your posts go here</div>
 							</template>
 						</div>
-						<button type="button" @click="v.close" aria-label="Cancel" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: transparent; color: #101114; border: 1px solid transparent; width: 44px; padding: 0; margin-right: -8px">
+						<button type="button" @click="v.close" aria-label="Cancel" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: transparent; color: #101114; border: 1px solid transparent; width: 44px; padding: 0; margin-right: -8px">
 							<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none">
 								<path d="M6 6l12 12M18 6 6 18" />
 							</svg>
 						</button>
 					</div> <template v-if="v.st1">
 						<p style="margin: 0 0 20px; color: #5A5E69">You sign in on {{ v.an }}’s own page. We never see your password.</p>
-						<button type="button" :disabled="v.busy" @click="v.cont" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 50px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #2152F3; color: #fff; border: 1px solid #1B45D0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35); width: 100%">Continue to {{ v.an }}</button>
+						<button type="button" :disabled="v.busy" @click="v.cont" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 50px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: linear-gradient(180deg, #3A69FF, #2152F3); color: #fff; border: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35); width: 100%">Continue to {{ v.an }}</button>
 					</template> <template v-if="v.st3">
 <p style="margin: 0 0 20px; color: #5A5E69">Scheduled posts will not go out on {{ v.an }}. Posts already published stay online.</p>
-<button type="button" :disabled="v.busy" @click="v.cut" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 50px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #2152F3; color: #fff; border: 1px solid #1B45D0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35); width: 100%">Disconnect</button>
+<button type="button" :disabled="v.busy" @click="v.cut" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 50px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: linear-gradient(180deg, #3A69FF, #2152F3); color: #fff; border: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35); width: 100%">Disconnect</button>
 </template> <template v-if="v.st2">
 						<div style="margin-bottom: 18px; border: 1px solid #E3E4E9; border-radius: 14px">
 							<template v-for="(p, p_i) in v.np" :key="p_i">
@@ -517,7 +505,7 @@
 								</button>
 							</template>
 						</div>
-						<button type="button" @click="v.fin" :aria-disabled="v.zero" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 50px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #2152F3; color: #fff; border: 1px solid #1B45D0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35); width: 100%">{{ v.ac }}</button>
+						<button type="button" @click="v.fin" :aria-disabled="v.zero" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 50px; padding: 0 18px; border-radius: 16px; font: 600 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: linear-gradient(180deg, #3A69FF, #2152F3); color: #fff; border: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35); width: 100%">{{ v.ac }}</button>
 					</template>
 				</div>
 			</div>
@@ -526,13 +514,16 @@
 </template>
 
 <script setup>
-import TabBar from '../parts/TabBar.vue'
+import BrandMark from '../parts/BrandMark.vue'
+import Phone from '../parts/Phone.vue'
+import { brandOf } from '../store'
 import { useAccounts } from '../accounts'
 
 const v = useAccounts()
 </script>
 
 <style scoped>
+.acc { position: relative; height: 100dvh; overflow: hidden; font: 400 16px/1.5 'Geist', 'Inter', system-ui, sans-serif; color: #0D1533; --lift: 0 1px 2px rgba(18,55,196,.06), 0 10px 26px -14px rgba(18,55,196,.28); }
 *{scrollbar-width:none}*::-webkit-scrollbar{display:none}html,body{overscroll-behavior:none}
 .ask{transition:border-color .16s,box-shadow .16s}.ask textarea{outline:none !important}.ask textarea::placeholder{color:#6B707C;opacity:1}.ask:has(textarea:focus){border-color:#2152F3 !important;box-shadow:0 0 0 4px rgba(33,82,243,.13),0 18px 40px -22px rgba(16,17,20,.32) !important}.ask .opt{transition:border-color .16s}.ask .opt:hover,.ask .opt[aria-expanded="true"]{border-color:#8E929D !important}.ask .tile:hover,.ask .tile[aria-expanded="true"]{border-color:#2152F3 !important}
 .skl{animation:skl 1s ease-in-out infinite alternate}@keyframes skl{to{opacity:.45}}

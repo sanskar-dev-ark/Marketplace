@@ -1,6 +1,6 @@
 <template>
 	<section v-if="drafts.length" aria-label="Drafts"><div class="head"><h2>Continue a draft</h2><a href="/drafts" class="blue" style="padding: 10px 0">All {{ drafts.length > 1 ? drafts.length : '' }} drafts</a></div>
-		<div class="row"><button v-for="p in drafts.slice(0, 6)" :key="p.id" type="button" class="card" @click="editPost(p)"><Design :d="p.design" square style="width: 56px; flex: none; border-radius: 8px" /><span class="grow"><b>{{ p.title }}</b><span class="soft">{{ noteOf(p) }}</span></span></button></div></section>
+		<div class="row"><button v-for="p in drafts.slice(0, 6)" :key="p.id" type="button" class="card" @click="editPost(p)"><Design :d="p.design" square style="width: 60px; flex: none; border-radius: 14px" /><span class="grow"><b>{{ p.title }}</b><span class="soft">{{ noteOf(p) }}</span></span></button></div></section>
 </template>
 
 <script setup>

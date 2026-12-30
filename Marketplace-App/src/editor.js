@@ -12,7 +12,7 @@ import { savePost } from './sync'
 
 export const d = computed(() => db.draft?.design)
 export const draft = computed(() => db.draft)
-export const ui = reactive({ tab: 'color', ask: '', note: '', busy: '', done: null, see: 'ig' })
+export const ui = reactive({ tab: 'color', adding: false, ask: '', note: '', busy: '', done: null, see: 'ig' })
 // Undo is kept in memory only: with photos in it, it would be large.
 const history = reactive({ of: '', past: [], next: [], last: '' })
 export const canUndo = computed(() => history.past.length > 0)
@@ -21,7 +21,7 @@ export const canRedo = computed(() => history.next.length > 0)
 export function openEditor() {
 	loadOnce()
 	if (!db.draft) { go('/new'); return }
-	if (history.of !== db.draft.key) { Object.assign(history, { of: db.draft.key, past: [], next: [], last: '' }); Object.assign(ui, { tab: 'color', ask: '', note: '', done: null, busy: '' }) }
+	if (history.of !== db.draft.key) { Object.assign(history, { of: db.draft.key, past: [], next: [], last: '' }); Object.assign(ui, { tab: 'color', adding: false, ask: '', note: '', done: null, busy: '' }) }
 	if (!db.draft.day || db.draft.day < today.value) Object.assign(db.draft, { planned: !!wanted.day, day: wanted.day || freeDay(), time: db.draft.time || '07:30' })
 	wanted.day = ''
 	if (!db.draft.time) db.draft.time = '07:30'
@@ -50,14 +50,36 @@ export function put(o) { Object.assign(db.draft, o, { dirty: true, ...(('day' in
 export function undo() { if (!canUndo.value) return; history.next.push(copy(d.value)); db.draft.design = history.past.pop(); db.draft.dirty = true; follow(); history.last = ''; ui.done = null }
 export function redo() { if (!canRedo.value) return; history.past.push(copy(d.value)); db.draft.design = history.next.pop(); db.draft.dirty = true; follow(); history.last = ''; ui.done = null }
 
-export const original = computed(() => d.value.base ?? template(d.value.tpl)?.colors ?? null)
-export const setColors = ([bg, tx, ac]) => change({ bg, tx, ac })
-export const branded = computed(() => { const c = brandColors(brandOf()); return [c.bg, c.tx, c.ac] })
-/** Its own arrangement, instead of the template's artwork. */
-const free = (x = d.value) => ({ art: '', ft: x.ft || template(x.tpl)?.ft || 'serif' })
-export const layout = (ly) => change(ly === 'art' ? { art: d.value.tpl } : { ...free(), ly, al: ly === 'stack' ? 'm' : 'l' })
-export const picture = (pic, ph = d.value.ph) => change(pic === 'art' ? { art: d.value.tpl } : { ...free(), pic, ph, ly: d.value.ly === 'full' && pic !== 'photo' ? 'classic' : d.value.ly })
-export async function photo(event) { const file = event.target.files[0]; event.target.value = ''; if (file) try { picture('photo', await readPicture(file)) } catch (error) { oops(error) } }
+/** The work on one design, wherever it is: a post, or a clip of a video. `d` is the design, `change` changes it, and `ui` is what its tools show. */
+export function desk({ d, change, may, ui, ask }) {
+	const original = computed(() => d.value.base ?? template(d.value.tpl)?.colors ?? null)
+	const setColors = ([bg, tx, ac]) => change({ bg, tx, ac })
+	const branded = computed(() => { const c = brandColors(brandOf()); return [c.bg, c.tx, c.ac] })
+	/** Its own arrangement, instead of the template's artwork. */
+	const free = (x = d.value) => ({ art: '', ft: x.ft || template(x.tpl)?.ft || 'serif' })
+	const layout = (ly) => change(ly === 'art' ? { art: d.value.tpl } : { ...free(), ly, al: ly === 'stack' ? 'm' : 'l' })
+	function picture(pic, ph = d.value.ph) {
+		let o = fitted(d.value, pic === 'art' ? { art: d.value.tpl } : { ...free(), pic, ph, ly: d.value.ly === 'full' && pic !== 'photo' ? 'classic' : d.value.ly })
+		// A picture that was removed comes back with the new one.
+		const e = o.e ?? d.value.e
+		if (e?.pic?.hide) { const { hide, ...rest } = e.pic; o = { ...o, e: { ...e, pic: rest } } }
+		return change(o)
+	}
+	async function photo(event) { const file = event.target.files[0]; event.target.value = ''; if (file) try { return picture('photo', await readPicture(file)) } catch (error) { oops(error) } }
+	/** Adds a text (`x`) or a picture (`m`) and gives its id. */
+	function add(kind, o) {
+		const e = d.value.e ?? {}, n = Math.max(0, ...Object.keys(e).map((id) => +(new RegExp(`^${kind}(\\d+)$`).exec(id)?.[1] ?? 0))) + 1
+		return change({ e: { ...e, [kind + n]: o } }) === false ? '' : kind + n
+	}
+	const wish = (words) => {
+		if (ask) { if (ask(words)) { ui.ask = ''; ui.note = '' } else ui.note = 'Nothing changed. Try one of these, or ask for a colour, a font, or “headline to …”.'; return }
+		const o = changeFor(words, d.value, branded.value, original.value)
+		if (!o) ui.note = 'Try one of these, or ask for a colour, a font, or “headline to …”.'
+		else if (change(o)) { ui.ask = ''; ui.note = 'Changed. Undo brings it back.' } else ui.note = 'Your admin has locked this part of the template.'
+	}
+	return { d, change, may, ui, original, branded, setColors, layout, picture, photo, add, ask: wish }
+}
+const free = (x) => ({ art: '', ft: x.ft || template(x.tpl)?.ft || 'serif' })
 
 const NAMED = { red: '#C81E2F', blue: '#2456F0', green: '#0B6B43', pink: '#FFCFDF', yellow: '#FFD84A', orange: '#F2701D', purple: '#5A1FD1', violet: '#5A1FD1', teal: '#0B7F78', black: '#101114', white: '#FFFFFF', grey: '#E3E5EA', gray: '#E3E5EA', brown: '#5B3A24', navy: '#0E1B4D' }
 /** Small changes asked for in plain words. */
@@ -75,11 +97,8 @@ export function changeFor(words, now, brand, first) {
 	]
 	return RULES.find(([is]) => is)?.[1]()
 }
-export function ask(words) {
-	const o = changeFor(words, d.value, branded.value, original.value)
-	if (!o) ui.note = 'Try one of these, or ask for a colour, a font, or “headline to …”.'
-	else if (change(o)) { ui.ask = ''; ui.note = 'Changed. Undo brings it back.' } else ui.note = 'Your admin has locked this part of the template.'
-}
+export const post = desk({ d, change, may, ui })
+export const { branded, photo } = post
 
 /* ---------- the caption ---------- */
 const parts = () => { const all = db.draft.caption.trim(); const tags = (all.match(/(^|\s)#[^\s#]+/g) ?? []).map((x) => x.trim()).join(' '); return { body: all.replace(/(^|\s)#[^\s#]+/g, '').trim(), tags: tags || '#' + brandOf().name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') } }

@@ -72,7 +72,7 @@ const menu = computed(() => {
 	return {
 		person: { ...db.me, initials: initials(db.me.name) },
 		links: [{ to: '/brands', icon: 'brands', label: 'Brands' }, { to: '/team', icon: 'team', label: 'Team' }, { to: '/accounts', icon: 'accounts', label: 'Connected accounts' }],
-		items: [{ to: '/home', icon: 'home', label: 'Home' }, { to: '/calendar', icon: 'calendar', label: 'Calendar' }, { to: '/drafts', icon: 'pen', label: 'Drafts', count: drafts.value.length, quiet: true }, { to: '/comments', icon: 'comments', label: 'Comments', count: fresh.value.length }, { to: '/results', icon: 'results', label: 'Insights' },
+		items: [{ to: '/home', icon: 'home', label: 'Home' }, { to: '/results', icon: 'results', label: 'Insights' }, { to: '/calendar', icon: 'calendar', label: 'Calendar' }, { to: '/drafts', icon: 'pen', label: 'Drafts', count: drafts.value.length, quiet: true }, { to: '/comments', icon: 'comments', label: 'Comments', count: fresh.value.length, quiet: true },
 			{ to: '/accounts', icon: 'accounts', label: 'Accounts', count: needSignIn.value, bad: true }, { to: '/team', icon: 'team', label: 'Team' }]
 	}
 })

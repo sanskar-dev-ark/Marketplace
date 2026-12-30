@@ -3,6 +3,8 @@ import './motion.css'
 
 // Each page has its own bottom bar, so the tap is kept here: the bar on the page that opens finishes the animation.
 export const tap = reactive({ to: '', n: 0 })
+// Where the bar's marker was, so it can slide on from there on the page that opens.
+export const mark = { at: -1 }
 let timer
 export function tapped(to) {
 	tap.to = to

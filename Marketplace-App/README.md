@@ -22,6 +22,8 @@ There is no sign-in yet: everyone who opens it is the same user. Use sample data
 - `src/confirm.js`, `src/parts/Ask.vue`: the questions before logging out, posting, scheduling and leaving unsaved work (`leaving.ask`)
 - `src/notices.js`, `src/parts/Bell.vue`: the bell on the home page
 - `src/video.js`: the video editor; the film is made in the browser, without sound
+- `src/script.js`, `src/film.js`: videos, reels and stories. The first writes the clips from a description (their words, order and length); the second moves the pieces of each clip. A clip is a design with `sc`, drawn by `src/design.js` like a post
+- `src/parts/DesignTools.vue`: the options for what is selected on the `Stage`, for posts and for clips. `desk()` in `src/editor.js` is the work behind them
 - `src/admin.js`: the admin area; its templates and locks reach the user's side
 - `tools/from-design.py`: brings a changed screen in from the design. It overwrites that screen, and every screen has been worked on since, so use it only for a new one
 
@@ -30,4 +32,4 @@ There is no sign-in yet: everyone who opens it is the same user. Use sample data
 - On the API: accounts, brands (name, two colours, logo) and posts (draft, scheduled, posted).
 - Only in this browser: a brand's font, third colour, phone and photos, a draft's planned day, team, comments and replies, videos, the admin area.
 - Sample: sign-in and sign-up, invites, Insights numbers and comments.
-- "Create designs", "Rewrite" and "Ask for a change" follow rules in the browser; the API's AI is not used by them yet.
+- "Create" (designs, videos, reels, stories), "Rewrite", "Write it for me" and "Ask for a change" follow rules in the browser; the API's AI is not used by them yet.

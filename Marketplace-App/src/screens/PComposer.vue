@@ -11,7 +11,7 @@
 				<main style="flex: 1 1 480px; min-width: 0; padding: 0 clamp(16px, 3vw, 40px) 40px; box-sizing: border-box"><div style="max-width: 820px; margin: 0 auto">
 					<section class="card box">
 						<div class="head" style="margin-bottom: 12px"><h2>Design</h2><span style="display: flex; gap: 2px"><button type="button" class="btn quiet icon" aria-label="Undo" :disabled="!canUndo" @click="undo"><Icon name="undo" /></button><button type="button" class="btn quiet icon" aria-label="Redo" :disabled="!canRedo" @click="redo"><Icon name="redo" /></button><a href="/new" class="btn quiet blue">Replace</a></span></div>
-						<div style="display: flex; flex-wrap: wrap; gap: 24px"><Design v-if="d.src !== undefined" :d="d" style="width: 300px; flex: none; align-self: flex-start; border-radius: 12px" /><Stage v-else :key="draft.key" :d="d" :edit="change" :may="may" style="flex: 1 1 380px; min-width: 0" @photo="photo" /><DesignTools style="flex: 1 1 270px; min-width: 0" /></div>
+						<div class="duo"><div class="pair"><Design v-if="d.src !== undefined" :d="d" style="width: 300px; flex: none; align-self: flex-start; border-radius: 12px" /><Stage v-else :key="draft.key" ref="stage" :d="d" plain tall="var(--tall)" class="beside" :edit="change" :may="may" @photo="photo" @add="ui.adding = true" /><DesignTools :on="stage" style="flex: 1 1 290px; min-width: 0" /></div></div>
 					</section>
 					<section class="card box"><CaptionBox /></section><section class="card box"><PostTo /></section><section class="card box"><WhenBox /></section>
 				</div></main>
@@ -22,6 +22,7 @@
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import { action, canRedo, canUndo, change, d, draft, keep, may, openEditor, photo, redo, send, state, sum, title, ui, undo, unsend, wrong } from '../editor'
 import CaptionBox from '../parts/CaptionBox.vue'
 import Design from '../parts/Design.vue'
@@ -32,9 +33,12 @@ import Preview from '../parts/Preview.vue'
 import Stage from '../parts/Stage.vue'
 import Web from '../parts/Web.vue'
 import WhenBox from '../parts/WhenBox.vue'
+const stage = ref()
 openEditor()
 </script>
 
 <style scoped>
-.box { margin-top: 16px; padding: 16px 20px 20px; } .done { background: #E3F5EC; color: #0B6B43; padding: 12px clamp(16px, 2.5vw, 28px); display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-weight: 500; }
+/* The post stays in sight while its options scroll: beside it, or under it where there is less room. */
+.duo { container-type: inline-size; } .pair { --tall: 62vh; display: flex; flex-wrap: wrap; gap: 24px; } .beside { flex: 1 1 280px; min-width: 0; align-self: flex-start; position: sticky; top: 64px; z-index: 3; padding: 12px 0; background: #fff; } @container (max-width: 593px) { .pair { --tall: 36vh; gap: 8px; } }
+ .box { margin-top: 16px; padding: 16px 20px 20px; } .done { background: #E3F5EC; color: #0B6B43; padding: 12px clamp(16px, 2.5vw, 28px); display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-weight: 500; }
 </style>

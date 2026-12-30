@@ -2,7 +2,7 @@
 	<div>
 		<div class="card" style="overflow: hidden"><component :is="fixed(p) ? 'div' : 'button'" v-for="(p, i) in db.team" :key="p.id" :type="fixed(p) ? null : 'button'" class="row" :style="{ borderTop: i ? '1px solid #E3E4E9' : 0, cursor: fixed(p) ? 'default' : 'pointer' }" :aria-label="fixed(p) ? null : `Edit ${p.n}, ${ROLE[p.r]}`" @click="fixed(p) || open(p)"><span class="ring" aria-hidden="true" :style="{ width: '42px', height: '42px', background: p.w ? '#EDF1FF' : '#DADCE3', color: p.w ? '#1B43C9' : null }"><Icon v-if="p.w" name="send" :size="17" /><template v-else>{{ initials(p.n) }}</template></span><span class="grow"><span style="display: block; font-weight: 500; overflow-wrap: anywhere">{{ p.me ? db.me.name + ' (you)' : p.n }}</span><span class="soft" style="font-size: .93em">{{ p.w ? 'Invited, ' : '' }}{{ places(p) }}</span></span><span class="soft">{{ ROLE[p.r] }}</span><Icon v-if="!fixed(p)" name="next" class="soft" /><span v-else style="width: 18px" /></component></div>
 		<p class="soft" style="font-size: .93em">Trial: the team is kept on this device, and no invites are sent yet.</p>
-		<div v-if="s.is" class="cover" :class="{ phone }"><button type="button" class="veil" aria-label="Close" @click="s.is = ''" /><form role="dialog" aria-modal="true" :aria-label="title" class="box" @submit.prevent="save" @keydown.esc="s.is = ''">
+		<Transition name="rise"><div v-if="s.is" class="cover" :class="{ phone }"><button type="button" class="veil" aria-label="Close" @click="s.is = ''" /><form v-pull="() => { s.is = '' }" role="dialog" aria-modal="true" :aria-label="title" class="box" @submit.prevent="save" @keydown.esc="s.is = ''">
 			<div style="display: flex; align-items: flex-start; gap: 12px"><div class="grow"><h2 style="font-size: 20px; overflow-wrap: anywhere">{{ title }}</h2><div v-if="s.is === 'edit' && who.e" class="soft">{{ who.e }}</div></div><button type="button" class="btn quiet icon" aria-label="Cancel" @click="s.is = ''"><Icon name="close" :size="20" /></button></div>
 			<template v-if="s.is === 'own'"><p style="margin: 0">{{ who.n }} gets full control of the business. You become an admin.</p><div style="display: flex; gap: 10px"><button type="button" class="btn grow" @click="s.is = 'edit'">Back</button><button type="button" class="btn main grow" @click="own">Make owner</button></div></template>
 			<template v-else>
@@ -12,7 +12,7 @@
 				<button class="btn main all">{{ s.is === 'new' ? 'Add invite' : 'Save' }}</button>
 				<div v-if="s.is === 'edit'" style="display: flex; flex-wrap: wrap; gap: 4px; justify-content: space-between"><button v-if="!who.w" type="button" class="btn quiet" style="padding: 0" @click="s.is = 'own'">Make owner</button><button type="button" class="btn quiet" style="padding: 0; color: #B42318; margin-left: auto" @click="drop">{{ who.w ? 'Cancel invite' : 'Remove' }}</button></div>
 			</template>
-		</form></div>
+		</form></div></Transition>
 	</div>
 </template>
 

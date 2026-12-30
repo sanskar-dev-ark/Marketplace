@@ -1,57 +1,30 @@
 <template>
-	<div style="font-family: 'Geist', 'Inter', system-ui, sans-serif; font-size: 14px; line-height: 1.5; color: #101114; background: #fff; -webkit-font-smoothing: antialiased; position: relative; width: 100%; height: 100dvh; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; font-size: 16px; background: #1A3FBF">
-		<div style="flex: 1; min-height: 0; overflow: hidden; display: flex; gap: 12px; padding: 0 12px">
-			<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; margin-top: -70px">
-				<svg role="img" aria-label="Post design: The 6 am club" viewBox="0 0 400 400" style="display: block; aspect-ratio: 1; flex: none; width: 100%; border-radius: 14px">
-					<Art name="6-am-club-weekdays-pulse-gym-3a43" />
-				</svg>
-				<svg role="img" aria-label="Post design: Bring a friend for free" viewBox="0 0 400 400" style="display: block; aspect-ratio: 1; flex: none; width: 100%; border-radius: 14px">
-					<Art name="bring-a-friend-northside-clu-f165" />
-				</svg>
-				<svg role="img" aria-label="Post design: We are hiring a coach" viewBox="0 0 400 400" style="display: block; aspect-ratio: 1; flex: none; width: 100%; border-radius: 14px">
-					<Art name="apply-today-we-are-hiring-a-6f65" />
-				</svg>
-				<svg role="img" aria-label="Post design: New Year opening hours" viewBox="0 0 400 400" style="display: block; aspect-ratio: 1; flex: none; width: 100%; border-radius: 14px">
-					<Art name="new-year-hours-thu-31-8-to-2-316d" />
-				</svg>
-			</div>
-			<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; margin-top: -128px">
-				<svg role="img" aria-label="Post design: New in: linen" viewBox="0 0 400 400" style="display: block; aspect-ratio: 1; flex: none; width: 100%; border-radius: 14px">
-					<Art name="new-in-linen-fern-field-e1f8" />
-				</svg>
-				<svg role="img" aria-label="Post design: Doors open at 7, weekdays" viewBox="0 0 400 400" style="display: block; aspect-ratio: 1; flex: none; width: 100%; border-radius: 14px">
-					<Art name="doors-open-at-7-every-weekda-e37c" />
-				</svg>
-				<svg role="img" aria-label="Post design: Plant swap, Saturday from 10" viewBox="0 0 400 400" style="display: block; aspect-ratio: 1; flex: none; width: 100%; border-radius: 14px">
-					<Art name="plant-swap-saturday-from-10-3d59" />
-				</svg>
-				<svg role="img" aria-label="Post design: Which class should we add?" viewBox="0 0 400 400" style="display: block; aspect-ratio: 1; flex: none; width: 100%; border-radius: 14px">
-					<Art name="which-class-should-we-add-sa-99e4" />
-				</svg>
-			</div>
-		</div>
-		<div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 96px; background: linear-gradient(#1A3FBF 34%, rgba(26,63,191,0))"></div> <main style="position: relative; flex: none; padding: 26px 24px 34px; border-radius: 26px 26px 0 0; background: #fff">
-			<span style="display: inline-flex; align-items: center; gap: 9px; font-size: 17px; font-weight: 600; letter-spacing: -0.02em; color: #101114">
-				<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24">
-					<rect width="24" height="24" rx="6" fill="#2152F3" />
-					<path d="M6 17V7l6 6 6-6v10" fill="none" stroke="#fff" stroke-width="2.400" stroke-linejoin="round" stroke-linecap="round" />
-				</svg>Marketplace</span>
-			<h1 style="margin: 18px 0 8px; font-size: 32px; line-height: 1.12; font-weight: 600; letter-spacing: -0.035em">Social posts in your own brand</h1>
-			<p style="margin: 0 0 24px; font-size: 17px; line-height: 1.45; color: #5A5E69">Make, schedule and publish everywhere from one app.</p>
-			<a href="/signup" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 52px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #2152F3; color: #fff; border: 1px solid #1B45D0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35); width: 100%">Get started</a>
-			<a href="/login" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 52px; padding: 0 18px; border-radius: 10px; font: 500 16px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #fff; color: #101114; border: 1px solid #D3D6DE; box-shadow: 0 1px 2px rgba(16,17,20,.05); width: 100%; margin-top: 10px">I have an account</a>
+	<div class="u q">
+		<div class="wall" aria-hidden="true"><div class="glow" /><div v-for="(col, k) in WALL" :key="k" class="col" :class="{ up: k }"><svg v-for="name in col" :key="name" viewBox="0 0 400 400"><Art :name="name" /></svg></div></div>
+		<main class="say">
+			<span class="logo"><img src="/icon.svg" alt="" width="26" height="26">Marketplace</span>
+			<h1><span v-for="(w, i) in 'Social posts in your own brand'.split(' ')" :key="i" :class="{ hot: i > 2 }" :style="{ animationDelay: 180 + i * 60 + 'ms' }">{{ w }}&nbsp;</span></h1>
+			<p>Make and publish everywhere, then see what works.</p>
+			<a href="/signup" class="btn main all start">Get started<Icon name="next" :size="20" bold /></a>
+			<a href="/login" class="btn all" style="margin-top: 10px; min-height: 54px">I have an account</a>
 		</main>
 	</div>
 </template>
 
 <script setup>
 import Art from '../parts/Art.vue'
+import Icon from '../parts/Icon.vue'
+const WALL = [['6-am-club-weekdays-pulse-gym-3a43', 'bring-a-friend-northside-clu-f165', 'apply-today-we-are-hiring-a-6f65', 'new-year-hours-thu-31-8-to-2-316d'], ['new-in-linen-fern-field-e1f8', 'doors-open-at-7-every-weekda-e37c', 'plant-swap-saturday-from-10-3d59', 'which-class-should-we-add-sa-99e4']]
 </script>
 
 <style scoped>
-*{scrollbar-width:none}*::-webkit-scrollbar{display:none}html,body{overscroll-behavior:none}
-.ask{transition:border-color .16s,box-shadow .16s}.ask textarea{outline:none !important}.ask textarea::placeholder{color:#6B707C;opacity:1}.ask:has(textarea:focus){border-color:#2152F3 !important;box-shadow:0 0 0 4px rgba(33,82,243,.13),0 18px 40px -22px rgba(16,17,20,.32) !important}.ask .opt{transition:border-color .16s}.ask .opt:hover,.ask .opt[aria-expanded="true"]{border-color:#8E929D !important}.ask .tile:hover,.ask .tile[aria-expanded="true"]{border-color:#2152F3 !important}
-.skl{animation:skl 1s ease-in-out infinite alternate}@keyframes skl{to{opacity:.45}}
-@media (prefers-reduced-motion: reduce){*{transition:none !important;animation:none !important}}
-@media (max-width: 860px){.z4>div{grid-template-columns:repeat(2,minmax(0,1fr)) !important}.pw{position:static !important}.pp{left:8px !important;right:8px !important;width:auto !important}.side{display:none !important}.mob{display:flex !important}.hidem{display:none !important}aside:not(.side){flex:1 1 100% !important;min-width:0 !important;border-left:0 !important}}
+.wall { position: relative; flex: 1; min-height: 0; overflow: hidden; display: flex; gap: 14px; padding: 0 14px; background: #2152F3; } .wall .glow { mask-image: none; -webkit-mask-image: none; }
+.col { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; transform: translateY(-20px); } .col.up { transform: translateY(-210px); } .col svg { flex: none; display: block; width: 100%; aspect-ratio: 1; border-radius: 24px; box-shadow: 0 18px 30px -18px rgba(4,14,66,.8); }
+.say { position: relative; flex: none; margin-top: -30px; padding: 28px 24px max(30px, env(safe-area-inset-bottom)); border-radius: 34px 34px 0 0; background: #fff; } .logo { display: inline-flex; align-items: center; gap: 9px; font-size: 17px; font-weight: 700; letter-spacing: -.02em; }
+h1 { margin: 16px 0 10px; font-size: 38px; line-height: 1.04; font-weight: 800; letter-spacing: -.045em; } h1 span { display: inline-block; } .hot { color: #2152F3; } p { margin: 0 0 24px; font-size: 17px; line-height: 1.45; color: #55607E; } .start { position: relative; min-height: 58px; font-size: 17px; overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+	.col { animation: down 26s ease-in-out infinite alternate; } .col.up { animation-name: up; } @keyframes down { to { transform: translateY(-230px); } } @keyframes up { to { transform: translateY(-16px); } }
+	.say { animation: come .7s cubic-bezier(.2, .9, .25, 1) backwards; } @keyframes come { from { transform: translateY(60%); } } h1 span { animation: word .55s cubic-bezier(.3, 1.4, .5, 1) backwards; } @keyframes word { from { opacity: 0; transform: translateY(24px) rotate(5deg); } }
+	.start::after { content: ''; position: absolute; top: 0; bottom: 0; left: -40%; width: 30%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.4), transparent); animation: gleam 4.2s 1.4s ease-in-out infinite; } @keyframes gleam { 35%, 100% { left: 130%; } }
+}
 </style>

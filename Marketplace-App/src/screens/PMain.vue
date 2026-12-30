@@ -50,13 +50,12 @@
 								</svg>Calendar</span>
 							<span style="display: flex; align-items: center; gap: 9px; min-height: 34px; padding: 0 10px; border-radius: 8px; color: #434752">
 								<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none">
-									<path d="M4 5h16v11H10l-5 4v-4H4z" />
-								</svg>Comments<span style="margin-left: auto; padding: 0 7px; border-radius: 99px; background: #2152F3; color: #fff; font-size: 12px">4</span>
-							</span>
-							<span style="display: flex; align-items: center; gap: 9px; min-height: 34px; padding: 0 10px; border-radius: 8px; color: #434752">
-								<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none">
 									<path d="M4 20V10M10 20V4M16 20v-7M21 20H3" />
 								</svg>Insights</span>
+							<span style="display: flex; align-items: center; gap: 9px; min-height: 34px; padding: 0 10px; border-radius: 8px; color: #434752">
+								<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none">
+									<path d="M4 5h16v11H10l-5 4v-4H4z" />
+								</svg>Comments</span>
 							<span style="display: flex; align-items: center; gap: 9px; min-height: 34px; padding: 0 10px; border-radius: 8px; color: #434752">
 								<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none">
 									<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6" />
@@ -433,61 +432,7 @@
 						</div>
 					</div>
 				</div>
-			</div> <div style="display: flex; flex-wrap: wrap-reverse; align-items: center; gap: 40px 72px">
-				<div style="flex: 1.200 1 440px; min-width: 0">
-					<div style="background: #F3EEFF; border-radius: 24px; padding: clamp(16px, 3vw, 36px)">
-						<div style="background: #fff; border: 1px solid #E3E4E9; border-radius: 14px; box-shadow: 0 1px 2px rgba(16,17,20,.06), 0 20px 44px -24px rgba(16,17,20,.3); padding: 18px; display: flex; flex-direction: column; gap: 14px">
-							<div style="display: flex; gap: 12px">
-								<svg role="img" aria-label="Post design: Open mic night" viewBox="0 0 400 400" style="display: block; aspect-ratio: 1; width: 52px; flex: none; border-radius: 8px">
-									<Art name="open-mic-night-northside-clu-2aa1" />
-								</svg>
-								<div style="flex: 1">
-									<div style="font-weight: 600">Priya</div>
-									<div style="font-size: 16px">Can I bring my own guitar?</div>
-								</div>
-								<svg role="img" aria-label="Instagram" width="22" height="22" viewBox="0 0 24 24" style="flex: none">
-									<rect width="24" height="24" rx="7" fill="#D62976" />
-									<rect x="5.500" y="5.500" width="13" height="13" rx="4" fill="none" stroke="#fff" stroke-width="1.800" />
-									<circle cx="12" cy="12" r="3" fill="none" stroke="#fff" stroke-width="1.800" />
-									<circle cx="15.700" cy="8.300" r="1" fill="#fff" />
-								</svg>
-							</div>
-							<div style="border: 1px solid #8E929D; border-radius: 10px; padding: 12px 14px; font-size: 16px">Yes, please do. We have a stand and a cable ready for you.</div>
-							<div style="display: flex; align-items: center; justify-content: space-between">
-								<span style="color: #5A5E69">Suggested reply</span>
-								<span style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; padding: 0 13px; border-radius: 8px; font: 500 14px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #2152F3; color: #fff; border: 1px solid #1B45D0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35)">
-									<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none">
-										<path d="M21 3 3 10.500l7 3.500 3.500 7z" />
-									</svg>Send</span>
-							</div>
-						</div>
-					</div>
-				</div>
-				<div style="flex: 1 1 340px; min-width: 0">
-					<h2 style="margin: 0; font-size: clamp(28px, 3vw, 40px); line-height: 1.12; letter-spacing: -0.03em; font-weight: 600; ">Answer comments in one inbox</h2>
-					<p style="margin: 14px 0 0; font-size: 17px; line-height: 1.55; color: #5A5E69; max-width: 440px">Comments and Google reviews arrive together. Marketplace suggests a reply, and nothing is sent until you press Send.</p>
-					<ul style="list-style: none; margin: 22px 0 0; padding: 0; display: flex; flex-direction: column; gap: 11px; font-size: 16px">
-						<li style="display: flex; gap: 10px">
-							<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2152F3" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex: none">
-								<path d="m5 12.500 4.500 4.500L19 7.500" />
-							</svg>
-							<span>Facebook, Instagram, LinkedIn, YouTube and Google</span>
-						</li>
-						<li style="display: flex; gap: 10px">
-							<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2152F3" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex: none">
-								<path d="m5 12.500 4.500 4.500L19 7.500" />
-							</svg>
-							<span>Filter by new, answered or hidden</span>
-						</li>
-						<li style="display: flex; gap: 10px">
-							<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2152F3" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex: none">
-								<path d="m5 12.500 4.500 4.500L19 7.500" />
-							</svg>
-							<span>Edit every reply before it goes</span>
-						</li>
-					</ul>
-				</div>
-			</div> <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 40px 72px">
+			</div> <div style="display: flex; flex-flow: row-reverse wrap; align-items: center; gap: 40px 72px">
 				<div style="flex: 1 1 340px; min-width: 0">
 					<h2 style="margin: 0; font-size: clamp(28px, 3vw, 40px); line-height: 1.12; letter-spacing: -0.03em; font-weight: 600; ">Know which posts work</h2>
 					<p style="margin: 14px 0 0; font-size: 17px; line-height: 1.55; color: #5A5E69; max-width: 440px">Views, likes, comments and shares come back to one page, so you can do more of what people respond to.</p>
@@ -577,6 +522,60 @@
 							</div>
 						</div>
 					</div>
+				</div>
+			</div> <div style="display: flex; flex-flow: row-reverse wrap-reverse; align-items: center; gap: 40px 72px">
+				<div style="flex: 1.200 1 440px; min-width: 0">
+					<div style="background: #F3EEFF; border-radius: 24px; padding: clamp(16px, 3vw, 36px)">
+						<div style="background: #fff; border: 1px solid #E3E4E9; border-radius: 14px; box-shadow: 0 1px 2px rgba(16,17,20,.06), 0 20px 44px -24px rgba(16,17,20,.3); padding: 18px; display: flex; flex-direction: column; gap: 14px">
+							<div style="display: flex; gap: 12px">
+								<svg role="img" aria-label="Post design: Open mic night" viewBox="0 0 400 400" style="display: block; aspect-ratio: 1; width: 52px; flex: none; border-radius: 8px">
+									<Art name="open-mic-night-northside-clu-2aa1" />
+								</svg>
+								<div style="flex: 1">
+									<div style="font-weight: 600">Priya</div>
+									<div style="font-size: 16px">Can I bring my own guitar?</div>
+								</div>
+								<svg role="img" aria-label="Instagram" width="22" height="22" viewBox="0 0 24 24" style="flex: none">
+									<rect width="24" height="24" rx="7" fill="#D62976" />
+									<rect x="5.500" y="5.500" width="13" height="13" rx="4" fill="none" stroke="#fff" stroke-width="1.800" />
+									<circle cx="12" cy="12" r="3" fill="none" stroke="#fff" stroke-width="1.800" />
+									<circle cx="15.700" cy="8.300" r="1" fill="#fff" />
+								</svg>
+							</div>
+							<div style="border: 1px solid #8E929D; border-radius: 10px; padding: 12px 14px; font-size: 16px">Yes, please do. We have a stand and a cable ready for you.</div>
+							<div style="display: flex; align-items: center; justify-content: space-between">
+								<span style="color: #5A5E69">Suggested reply</span>
+								<span style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; padding: 0 13px; border-radius: 8px; font: 500 14px/1.2 'Geist', 'Inter', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-sizing: border-box; background: #2152F3; color: #fff; border: 1px solid #1B45D0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35)">
+									<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none">
+										<path d="M21 3 3 10.500l7 3.500 3.500 7z" />
+									</svg>Send</span>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div style="flex: 1 1 340px; min-width: 0">
+					<h2 style="margin: 0; font-size: clamp(28px, 3vw, 40px); line-height: 1.12; letter-spacing: -0.03em; font-weight: 600; ">Answer comments in one inbox</h2>
+					<p style="margin: 14px 0 0; font-size: 17px; line-height: 1.55; color: #5A5E69; max-width: 440px">Comments and Google reviews arrive together. Marketplace suggests a reply, and nothing is sent until you press Send.</p>
+					<ul style="list-style: none; margin: 22px 0 0; padding: 0; display: flex; flex-direction: column; gap: 11px; font-size: 16px">
+						<li style="display: flex; gap: 10px">
+							<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2152F3" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex: none">
+								<path d="m5 12.500 4.500 4.500L19 7.500" />
+							</svg>
+							<span>Facebook, Instagram, LinkedIn, YouTube and Google</span>
+						</li>
+						<li style="display: flex; gap: 10px">
+							<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2152F3" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex: none">
+								<path d="m5 12.500 4.500 4.500L19 7.500" />
+							</svg>
+							<span>Filter by new, answered or hidden</span>
+						</li>
+						<li style="display: flex; gap: 10px">
+							<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2152F3" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex: none">
+								<path d="m5 12.500 4.500 4.500L19 7.500" />
+							</svg>
+							<span>Edit every reply before it goes</span>
+						</li>
+					</ul>
 				</div>
 			</div> </div> <section id="types" style="background: #F6F6F8; border-block: 1px solid #E3E4E9">
 			<div style="width: 100%; max-width: 1200px; margin: 0 auto; padding-inline: clamp(16px, 4vw, 32px); box-sizing: border-box; padding-block: clamp(64px, 7vw, 100px)">

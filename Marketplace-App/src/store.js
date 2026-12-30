@@ -114,6 +114,7 @@ export async function start() {
 /** Larger files, such as video clips, are kept on their own so they are not written again with every change. */
 export const keepFile = (id, blob) => (shelf ? deal('readwrite', (s) => s.put(blob, 'file-' + id)) : Promise.resolve())
 export const readFile = (id) => (shelf ? deal('readonly', (s) => s.get('file-' + id)) : Promise.resolve(null))
+export const filesKept = () => (shelf ? deal('readonly', (s) => s.getAllKeys()).then((all) => all.filter((k) => String(k).startsWith('file-')).map((k) => k.slice(5))) : Promise.resolve([]))
 export const dropFile = (id) => (shelf ? deal('readwrite', (s) => s.delete('file-' + id)) : Promise.resolve())
 /** Back to the sample business, on this device. */
 export function startOver() { Object.assign(db, sample()) }

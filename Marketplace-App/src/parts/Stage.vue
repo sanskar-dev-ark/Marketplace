@@ -1,7 +1,7 @@
 <template>
 	<div ref="root" class="stage" :class="{ phone }">
-		<div ref="paper" class="paper" tabindex="0" role="group" :aria-label="sel ? `${nameOf(sel)} is selected. Arrow keys move it, Escape lets go.` : 'The post. Press Enter to select its pieces one by one.'" :style="{ maxWidth: `min(100%, calc(${phone ? '46dvh' : '62vh'} * ${(p.W / p.H).toFixed(4)}))` }" @pointerdown="down" @click="tapped" @dblclick="twice" @pointermove="hover" @pointerleave="hot = null" @keydown="key">
-			<Design :d="d" :brand="brand" fit class="art" />
+		<div ref="paper" class="paper" tabindex="0" role="group" :aria-label="sel ? `${nameOf(sel)} is selected. Arrow keys move it, Escape lets go.` : 'The post. Press Enter to select its pieces one by one.'" :style="{ maxWidth: `min(100%, calc(${tall || (phone ? '46dvh' : '62vh')} * ${(p.W / p.H).toFixed(4)}))` }" @pointerdown="down" @click="tapped" @dblclick="twice" @pointermove="hover" @pointerleave="hot = null" @keydown="key">
+			<slot /><Design :d="d" :brand="brand" fit class="art" /><slot name="over" />
 			<i v-if="hot && !act" class="hot" :style="place(hot)" />
 			<i v-if="guide.x" class="line x" /><i v-if="guide.y" class="line y" />
 			<div v-if="sel && box" class="box" :class="{ still: !free }" :style="place(box)" @pointerdown.stop="grab($event, 'move')">
@@ -9,7 +9,7 @@
 			</div>
 		</div>
 
-		<div v-if="sel && !act" ref="bar" role="toolbar" :aria-label="`Change ${nameOf(sel)}`" class="bar" :style="{ left: at.x + 'px', top: at.y + 'px' }" @keydown.esc="pick('')">
+		<div v-if="sel && !act && !plain" ref="bar" role="toolbar" :aria-label="`Change ${nameOf(sel)}`" class="bar" :style="{ left: at.x + 'px', top: at.y + 'px' }" @keydown.esc="pick('')">
 			<input v-if="words !== null && may('txt')" id="words" ref="field" class="field" :aria-label="`${nameOf(sel)} text`" :maxlength="sel === 'h' || sel === 'sub' ? 40 : 60" :value="words" placeholder="Write something" @input="write($event.target.value)" @keydown.enter="pick('')">
 			<div class="tools">
 				<button v-if="(colors.length || part.photo) && may('col') && !part.photo" type="button" class="tool" :aria-expanded="panel === 'color'" @click="toggle('color')"><span class="dots"><i v-for="(c, i) in colors.slice(0, 3)" :key="i" :style="{ background: c.now }" /></span>Colour</button>
@@ -29,7 +29,7 @@
 			<div v-if="panel === 'font'" class="more fonts"><button v-for="(f, k) in FONTS" :key="k" type="button" :aria-pressed="font === k" :aria-label="`${NAMES[k]} font`" @click="setFont(k)"><span :style="{ fontFamily: f[0], fontWeight: f[1] }">Ag</span>{{ NAMES[k] }}</button><span v-if="sel === 'h' || sel === 'sub'" class="align" role="group" aria-label="Align"><button v-for="[k, n, icon] in [['l', 'Left', 'left'], ['m', 'Centre', 'middle'], ['r', 'Right', 'right']]" :key="k" type="button" :aria-label="n" :aria-pressed="d.al === k" :disabled="!may('lay')" @click="edit({ al: k })"><Icon :name="icon" :size="18" /></button></span></div>
 		</div>
 
-		<div class="under"><span class="soft">{{ phone ? 'Tap' : 'Click' }} anything on the post to change it</span><span class="acts"><button v-if="gone.length && may('lay')" type="button" class="chip" @click="back">Bring back {{ gone.length }}</button><button v-if="may('txt')" type="button" class="chip" @click="add"><Icon name="plus" :size="14" bold />Add text</button></span></div>
+		<div class="under" :class="{ plain }"><slot name="acts"><span class="soft">{{ phone ? 'Tap' : 'Click' }} anything to change it</span></slot><span class="acts"><button v-if="gone.length && may('lay')" type="button" class="chip" @click="back">Bring back {{ gone.length }}</button><button v-if="plain && (may('txt') || may('pic'))" type="button" class="btn main adds" @click="pick(''); $emit('add')"><Icon name="plus" :size="16" bold />Add</button><button v-else-if="may('txt')" type="button" class="chip" @click="add"><Icon name="plus" :size="14" bold />Add text</button></span></div>
 	</div>
 </template>
 
@@ -43,11 +43,15 @@ import Icon from './Icon.vue'
 
 const props = defineProps({
 	d: { type: Object, required: true }, brand: Object, phone: Boolean,
+	/** The options of what is selected are shown somewhere else on the page (DesignTools), not beside it. */
+	plain: Boolean,
+	/** The height it may have. */
+	tall: String,
 	/** (changes, name of the step, quiet): changes the design. Steps with the same name count as one for Undo. */
 	edit: { type: Function, required: true },
 	may: { type: Function, default: () => true }
 })
-defineEmits(['photo'])
+defineEmits(['photo', 'add'])
 const NAMES = { serif: 'Classic', modern: 'Modern', bold: 'Bold', hand: 'Script' }
 const root = ref(), paper = ref(), bar = ref(), field = ref()
 const sel = ref(''), deep = ref(false), box = ref(null), hot = ref(null), act = ref(''), panel = ref(''), which = ref(0)
@@ -64,7 +68,7 @@ const palette = computed(() => { const b = props.brand ?? brandOf(); return [...
 const font = computed(() => (sel.value === 'h' ? props.d.ft || (props.d.art ? '' : 'serif') : own.value.f ?? ''))
 const changed = computed(() => sel.value !== 'bg' && Object.entries(own.value).some(([k, v]) => v !== undefined && !['bb', 'hide'].includes(k) && !(k === 'w' && sel.value[0] === 'x')))
 const gone = computed(() => Object.entries(props.d.e ?? {}).filter(([id, o]) => o.hide && p.value.parts[id]).map(([id]) => id))
-const nameOf = (id) => ({ bg: 'Background', h: 'Headline', sub: 'Second line', name: 'Business name', phone: 'Phone number', sk: 'Sticker', br: 'Border' }[id] ?? (p.value.parts[id]?.photo ? 'Photo' : /^[tx]/.test(id) ? 'Text' : 'Picture'))
+const nameOf = (id) => ({ bg: 'Background', h: 'Headline', sub: 'Second line', name: 'Business name', phone: 'Phone number', sk: 'Sticker', br: 'Border', deco: 'Circles', band: 'Colour area', side: 'Colour area', logo: 'Logo' }[id] ?? (p.value.parts[id]?.photo ? 'Photo' : /^[tx]/.test(id) ? 'Text' : 'Picture'))
 
 /* ---------- changing ---------- */
 let step = 0
@@ -79,19 +83,22 @@ function write(text) {
 	else if (t) props.edit({ t: { ...props.d.t, [t]: text } }, 'words ' + sel.value)
 	else put({ w: text }, 'words')
 }
-function paint(c, name) {
-	if (panel.value === 'back') return put({ b: c, bb: own.value.bb }, name && 'back')
-	const it = colors.value[which.value]
+const paint = (c, name) => dye(panel.value === 'back' ? 'back' : which.value, c, name)
+/** Gives one of the piece's colours, or its background, another colour. */
+function dye(which, c, name) {
+	if (which === 'back') return put({ b: c, bb: c && own.value.bb }, name && 'back')
+	const it = colors.value[which]
 	if (sel.value === 'bg') props.edit({ bg: c }, name && 'ground')
 	else if (it?.text) put({ c }, name && 'color')
 	else if (it) put({ k: { ...own.value.k, [it.i]: c } }, name && 'color' + it.i)
 }
 const setFont = (k) => (sel.value === 'h' ? props.edit({ ft: k }) : put({ f: k }))
-function reset() { const { w, hide } = own.value; put({ x: undefined, y: undefined, s: undefined, r: undefined, c: undefined, k: undefined, b: undefined, bb: undefined, f: undefined, w: sel.value[0] === 'x' ? w : undefined, hide }) }
+const LOOKS = ['z', 'o', 'sd', 'bl', 'ol', 'oc', 'sp', 'br', 'ct', 'sa', 'wm', 'bu', 'cp', 'rd', 'fw', 'fc', 'fp']
+function reset() { const { w, hide } = own.value; put({ x: undefined, y: undefined, s: undefined, r: undefined, c: undefined, k: undefined, b: undefined, bb: undefined, f: undefined, ...Object.fromEntries(LOOKS.map((k) => [k, undefined])), w: sel.value[0] === 'x' ? w : undefined, hide }) }
 function drop() {
 	const id = sel.value
 	if (id === 'sk') props.edit({ sk: 0 }); else if (id === 'br') props.edit({ br: false })
-	else if (id[0] === 'x') { const { [id]: _, ...rest } = props.d.e; props.edit({ e: rest }) } else put({ hide: true })
+	else if (/^[xm]\d/.test(id)) { const { [id]: _, ...rest } = props.d.e; props.edit({ e: rest }) } else put({ hide: true })
 	pick('')
 }
 function back() { const e = { ...props.d.e }; for (const id of gone.value) { const { hide, ...rest } = e[id]; e[id] = rest } props.edit({ e }) }
@@ -133,7 +140,7 @@ function hover(event) {
 	const hit = under(event.clientX, event.clientY)
 	hot.value = hit && hit.id !== 'bg' && hit.id !== sel.value ? around(elements(hit.id)) : null
 }
-const outside = (event) => { if (sel.value && !root.value?.contains(event.target)) pick('') }
+const outside = (event) => { if (sel.value && !root.value?.contains(event.target) && !event.target.closest?.('[data-keep]')) pick('') }
 
 /* ---------- measuring ---------- */
 const elements = (id = sel.value) => (paper.value ? [...paper.value.querySelectorAll(`[data-p="${id}"], [data-i="${id}"]`)] : [])
@@ -151,7 +158,8 @@ function measure() {
 	if (!sel.value) return
 	const found = around(elements())
 	if (found) box.value = sel.value === 'bg' ? { x: 0, y: 0, w: paper.value.clientWidth, h: paper.value.clientHeight } : found
-	else if (!field.value) return pick('') // it was undone, or the design is another one
+	else if (props.plain ? !p.value.parts[sel.value] : !field.value) return pick('') // it was undone, or the design is another one
+	else box.value = null
 	nextTick(seat)
 }
 /** Backgrounds fit what is on them: measured here, and kept with the design so it looks the same everywhere. */
@@ -196,6 +204,19 @@ function pose({ x = 0, y = 0, s = 1, r = 0 }, s2, r2, c) {
 const middle = () => { const f = paper.value.getBoundingClientRect(); return [f.left + box.value.x + box.value.w / 2, f.top + box.value.y + box.value.h / 2] }
 const within = (n, a, b) => Math.max(a, Math.min(b, n))
 function scale(by) { const el = elements()[0]; if (!el) return; put(pose(own.value, within((own.value.s ?? 1) * by, 0.2, 8), own.value.r ?? 0, local(el, ...middle())), 'size') }
+/** A size and a turn given as amounts. */
+function shape({ s = own.value.s ?? 1, r = own.value.r ?? 0 }) { const el = elements()[0]; if (!el || !box.value) return; measure(); put(pose(own.value, within(s, 0.2, 8), r, local(el, ...middle())), 'shape') }
+/** Puts the middle of the piece on the middle of the design. */
+function centre(across) {
+	const el = elements()[0]
+	if (!el || !box.value) return
+	const f = paper.value.getBoundingClientRect(), [mx, my] = middle(), from = local(el, mx, my), to = local(el, across ? f.left + f.width / 2 : mx, across ? my : f.top + f.height / 2)
+	put({ x: (own.value.x ?? 0) + to.x - from.x, y: (own.value.y ?? 0) + to.y - from.y })
+}
+/** Which pieces there are, from the bottom one to the top one. */
+const order = computed(() => [...new Set([...p.value.inner.matchAll(/<g data-p="([^"]+)"/g)].map((m) => m[1]))].filter((id) => id !== 'bg'))
+const canGo = (way) => { const at = order.value.indexOf(sel.value); return at >= 0 && (way > 0 ? at < order.value.length - 1 : at > 0) }
+const lift = (way) => put({ z: (own.value.z ?? 0) + way || undefined })
 function grab(event, how) {
 	const el = elements()[0]
 	if (!el || !box.value || event.button) return
@@ -249,7 +270,7 @@ watch(() => props.d, () => nextTick(measure), { deep: true })
 let sized
 onMounted(() => { sized = new ResizeObserver(measure); sized.observe(paper.value); document.addEventListener('pointerdown', outside); document.fonts?.ready.then(measure); measure() })
 onBeforeUnmount(() => { sized?.disconnect(); document.removeEventListener('pointerdown', outside) })
-defineExpose({ pick })
+defineExpose({ pick, sel, part, own, words, colors, palette, font, free, deep, changed, nameOf, put, write, dye, setFont, reset, drop, dig, shape, centre, canGo, lift })
 </script>
 
 <style scoped>
@@ -268,7 +289,7 @@ defineExpose({ pick })
 .more { border-top: 1px solid #E9EBF0; padding: 9px 2px 2px; } .which, .pal { display: flex; flex-wrap: wrap; gap: 7px; } .which { margin-bottom: 9px; padding-bottom: 9px; border-bottom: 1px solid #E9EBF0; } .which button { width: 38px; height: 26px; border-radius: 7px; } .which button, .pal button, .any { padding: 0; border: 2px solid #fff; box-shadow: 0 0 0 1px #C5C9D3; cursor: pointer; } .pal button, .any { width: 30px; height: 30px; box-sizing: border-box; border-radius: 50%; } .which [aria-pressed="true"], .pal [aria-pressed="true"] { box-shadow: 0 0 0 2.5px #2152F3; } .any { position: relative; background: conic-gradient(#E5344A, #FFC21A, #12B76A, #2456F0, #7A2BD1, #E3127E, #E5344A); } .any input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .fonts { display: flex; flex-wrap: wrap; gap: 6px; } .fonts > button { width: 60px; min-height: 56px; padding: 0; border: 1px solid #D9DCE5; border-radius: 9px; background: #fff; color: #101114; font-size: 12px; cursor: pointer; } .fonts > button span { display: block; font-size: 22px; line-height: 1.25; } .fonts > [aria-pressed="true"] { border-color: #2152F3; box-shadow: 0 0 0 1px #2152F3; } .align { display: inline-flex; align-items: center; } .align button { width: 36px; height: 40px; padding: 0; border: 0; border-radius: 8px; background: none; color: #101114; cursor: pointer; } .align [aria-pressed="true"] { background: #EDF1FF; color: #1B43C9; }
 .lock { margin: 0; padding: 8px; display: flex; gap: 8px; align-items: center; color: #5A5E69; font-size: 14px; }
-.under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin-top: 12px; font-size: 13.5px; } .acts { display: inline-flex; gap: 8px; margin-left: auto; } .chip { display: inline-flex; align-items: center; gap: 5px; min-height: 34px !important; font-size: 13.5px !important; }
+.under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin-top: 12px; font-size: 13.5px; } .acts { display: inline-flex; gap: 8px; margin-left: auto; align-items: center; } .adds { min-height: 40px; padding: 0 16px; } .under.plain { align-items: center; } .chip { display: inline-flex; align-items: center; gap: 5px; min-height: 34px !important; font-size: 13.5px !important; }
 @media (max-width: 860px) { .bar { width: calc(100vw - 16px); max-width: 420px; } .tool { min-height: 42px; } .pal button, .any { width: 34px; height: 34px; } .box .knob { width: 18px; height: 18px; } }
 @media (prefers-reduced-motion: reduce) { .bar { animation: none; } }
 </style>
