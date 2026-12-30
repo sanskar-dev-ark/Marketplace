@@ -1,0 +1,33 @@
+// Every address in the app: which screen a computer shows and which one a phone shows. One name means both share it.
+// tools/from-design.py reads this list to turn the design's links into addresses.
+export const PAGES = [
+	{ path: '/', web: 'PMain', phone: 'QWelcome', title: 'Marketplace' },
+	{ path: '/login', web: 'PLogin', phone: 'QLogin', title: 'Log in' },
+	{ path: '/signup', web: 'PSignUp', phone: 'QSetup', title: 'Create your account' },
+	{ path: '/home', web: 'PHome', phone: 'QHome', title: 'Home' },
+	{ path: '/calendar', web: 'PPlanner', phone: 'QPlanner', title: 'Calendar' },
+	{ path: '/calendar/day', web: 'PPlanner', phone: 'QDay', title: 'Calendar' },
+	{ path: '/drafts', web: 'PDrafts', phone: 'QDrafts', title: 'Drafts' },
+	{ path: '/new', web: 'PNew', phone: 'QNew', title: 'New post' },
+	{ path: '/post', web: 'PComposer', phone: 'QComposer', title: 'Edit post' },
+	{ path: '/post/publish', web: 'PComposer', phone: 'QSchedule', title: 'Publish' },
+	{ path: '/video', web: 'PVideo', phone: 'QVideo', title: 'Edit video' },
+	{ path: '/comments', web: 'PComments', phone: 'QComments', title: 'Comments' },
+	{ path: '/comments/reply', web: 'PComments', phone: 'QReply', title: 'Reply' },
+	{ path: '/results', web: 'PAnalytics', phone: 'QAnalytics', title: 'Insights' },
+	{ path: '/results/post', web: 'PPost', phone: 'QPost', title: 'Post insights' },
+	{ path: '/accounts', web: 'PAccounts', phone: 'QAccounts', title: 'Accounts' },
+	{ path: '/brands', web: 'PBrands', phone: 'QBrands', title: 'Brands' },
+	{ path: '/brands/kit', web: 'PBrands', phone: 'QBrand', title: 'Brand kit' },
+	{ path: '/brands/new', web: 'PBrands', phone: 'QBrand', title: 'New brand' },
+	{ path: '/team', web: 'PTeam', phone: 'QTeam', title: 'Team' },
+	{ path: '/team/invite', web: 'PTeam', phone: 'QTeam', title: 'Invite a person' },
+	{ path: '/menu', web: 'PHome', phone: 'QMenu', title: 'Profile' },
+	{ path: '/admin', web: 'SOverview', title: 'Overview' },
+	{ path: '/admin/users', web: 'SUsers', title: 'Users' },
+	{ path: '/admin/brands', web: 'SBrands', title: 'Brands' },
+	{ path: '/admin/templates', web: 'STemplates', title: 'Templates' },
+	{ path: '/admin/templates/new', web: 'STemplate', title: 'New template' },
+	{ path: '/admin/settings', web: 'SSettings', title: 'Settings' },
+	{ path: '/owner/companies', web: 'SCompanies', title: 'Companies' }
+]

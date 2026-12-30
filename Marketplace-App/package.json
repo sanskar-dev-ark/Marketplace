@@ -1,0 +1,27 @@
+{
+  "name": "marketplace-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "start": "vite build && node server.mjs",
+    "demo": "./demo.sh"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "6.0.2",
+    "@fontsource-variable/geist": "6.0.1",
+    "@fontsource/anton": "6.0.1",
+    "@fontsource/archivo-black": "6.0.0",
+    "@fontsource/instrument-serif": "6.0.0",
+    "@fontsource/playfair-display": "6.0.1",
+    "@fontsource/space-mono": "6.0.1",
+    "@fontsource/syne": "6.0.0",
+    "@fontsource/unbounded": "6.0.1",
+    "vue": "3.5.48",
+    "vue-router": "5.7.6"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "6.1.2",
+    "vite": "8.4.6"
+  }
+}

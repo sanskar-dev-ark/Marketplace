@@ -1,0 +1,1 @@
+<template><span style="display: inline-flex; align-items: center; gap: 9px; font-size: 17px; font-weight: 600; letter-spacing: -.02em"><img src="/icon.svg" alt="" width="24" height="24">Marketplace</span></template>

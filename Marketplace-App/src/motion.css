@@ -1,0 +1,9 @@
+[data-fill="width"] { animation: fill-width .9s cubic-bezier(.2, .8, .2, 1) backwards; transition: width .5s cubic-bezier(.2, .8, .2, 1); }
+[data-fill="height"] { animation: fill-height .9s cubic-bezier(.2, .8, .2, 1) backwards; transition: height .5s cubic-bezier(.2, .8, .2, 1); }
+[data-fill="draw"] { animation: fill-draw 1.2s cubic-bezier(.4, 0, .2, 1) backwards; }
+[data-wait], [data-wait] * { animation-play-state: paused !important; }
+@keyframes fill-width { from { width: 0; } }
+@keyframes fill-height { from { height: 0; } }
+/* The negative sides keep the line's thickness from being cut at the edges. */
+@keyframes fill-draw { from { clip-path: inset(-8px 100% -8px -8px); } to { clip-path: inset(-8px); } }
+@media (prefers-reduced-motion: reduce) { [data-fill] { animation: none; transition: none; } }

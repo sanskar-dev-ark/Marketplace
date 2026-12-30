@@ -1,0 +1,30 @@
+<template>
+	<form style="display: flex; flex-direction: column; gap: 20px; font-size: 16px" @submit.prevent="next">
+		<h1 style="margin: 0; font-size: 32px; font-weight: 600; letter-spacing: -.035em; line-height: 1.15">Log in</h1>
+		<div v-if="!sent"><label class="label" for="li">Email or phone</label><input id="li" v-model="who" class="field big" autocomplete="username" @input="error = ''"></div>
+		<div v-else><label class="label" for="code">6-digit code</label><input id="code" v-model="code" class="field big" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="letter-spacing: .3em" @input="error = ''"></div>
+		<div v-if="error" role="alert" class="bad" style="margin-top: -12px">{{ error }}</div>
+		<button class="btn main all" style="min-height: 50px; font-size: 16px; border-radius: 11px">{{ sent ? 'Log in' : 'Continue' }}</button>
+		<p class="soft" style="margin: 0; font-size: 15px">Trial: sign-in is not connected yet, so no code is sent. {{ sent ? 'Any 6 digits open the app.' : '' }}</p>
+		<button v-if="sent" type="button" class="btn quiet" @click="sent = false; error = ''">Use a different email or phone</button>
+	</form>
+</template>
+
+<script setup>
+import { ref } from 'vue'
+import { go } from '../router'
+import { db } from '../store'
+const who = ref(db.me.email)
+const code = ref('')
+const sent = ref(false)
+const error = ref('')
+function next() {
+	const x = who.value.trim()
+	if (!sent.value) { if (/^\S+@\S+\.\S+$/.test(x) || /^\d{7,15}$/.test(x.replace(/[\s()+-]/g, ''))) sent.value = true; else error.value = 'Enter an email or phone number'; return }
+	if (!/^\d{6}$/.test(code.value)) { error.value = 'Enter 6 digits'; return }
+	db.me.email = x
+	go('/home')
+}
+</script>
+
+<style scoped>.big { min-height: 48px !important; font-size: 16px !important; }</style>

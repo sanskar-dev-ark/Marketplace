@@ -1,0 +1,9 @@
+bin/
+obj/
+*.user
+.vs/
+.DS_Store
+# Settings with real keys or passwords
+appsettings.Local.json
+dev/.sa
+example.jpg
