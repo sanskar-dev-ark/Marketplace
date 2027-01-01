@@ -576,7 +576,7 @@ namespace Marketplace.Api.Data.Migrations
 
                     b.ToTable("MediaContent", t =>
                         {
-                            t.HasCheckConstraint("CK_MediaContent_Bytes_Size", "DATALENGTH([Bytes]) <= 4194304");
+                            t.HasCheckConstraint("CK_MediaContent_Bytes_Size", "DATALENGTH([Bytes]) <= 104857600");
                         });
                 });
 
@@ -601,6 +601,9 @@ namespace Marketplace.Api.Data.Migrations
                         .HasColumnType("datetime2(0)");
 
                     b.Property<int>("ClientId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("CoverAtMs")
                         .HasColumnType("int");
 
                     b.Property<string>("DesignJson")
@@ -646,11 +649,16 @@ namespace Marketplace.Api.Data.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
+                    b.Property<int?>("VideoMediaId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ClientId");
 
                     b.HasIndex("ImageMediaId");
+
+                    b.HasIndex("VideoMediaId");
 
                     b.HasIndex("Status", "ScheduledAt");
 
@@ -911,7 +919,14 @@ namespace Marketplace.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Marketplace.Api.Data.Media", "Video")
+                        .WithMany()
+                        .HasForeignKey("VideoMediaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Image");
+
+                    b.Navigation("Video");
                 });
 
             modelBuilder.Entity("Marketplace.Api.Data.PostResult", b =>

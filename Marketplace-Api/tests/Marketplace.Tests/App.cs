@@ -66,7 +66,7 @@ public sealed class App
         {
             ["ConnectionStrings__Marketplace"] = new SqlConnectionStringBuilder(local["Marketplace"]!.ToString()) { InitialCatalog = name }.ConnectionString,
             ["Marketplace__PublicUrl"] = "http://localhost", ["Marketplace__OwnerKey"] = OwnerKey, ["Marketplace__AllowPrivateAddresses"] = "true",
-            ["Marketplace__OpenAi__ApiKey"] = "fake", ["Marketplace__OpenAi__BaseUrl"] = app.Fakes.Url + "/openai", ["Marketplace__Social__FakeBase"] = app.Fakes.Url, ["Marketplace__Social__InstagramPollMs"] = "1",
+            ["Marketplace__OpenAi__ApiKey"] = "fake", ["Marketplace__OpenAi__BaseUrl"] = app.Fakes.Url + "/openai", ["Marketplace__Social__FakeBase"] = app.Fakes.Url, ["Marketplace__Social__InstagramPollMs"] = "1", ["Marketplace__Social__LinkedInPollMs"] = "1",
             ["Marketplace__Social__MetaAppId"] = "m", ["Marketplace__Social__MetaAppSecret"] = "ms", ["Marketplace__Social__InstagramAppId"] = "i", ["Marketplace__Social__InstagramAppSecret"] = "is",
             ["Marketplace__Social__LinkedInClientId"] = "l", ["Marketplace__Social__LinkedInClientSecret"] = "ls", ["Marketplace__Social__GoogleClientId"] = "g", ["Marketplace__Social__GoogleClientSecret"] = "gs"
         }) Environment.SetEnvironmentVariable(key, value);
@@ -196,6 +196,29 @@ public sealed class Person(App app, string token)
             await Task.Delay(100);
         }
         throw new TimeoutException("The post was not published.");
+    }
+}
+
+/// <summary>MP4 files with an index as the browser writes it, and no real pictures: only the index is looked at.</summary>
+public static class TestVideos
+{
+    static byte[] Box(string name, params byte[][] inside)
+    {
+        var length = 8 + inside.Sum(x => x.Length);
+        return [(byte)(length >> 24), (byte)(length >> 16), (byte)(length >> 8), (byte)length, .. System.Text.Encoding.Latin1.GetBytes(name), .. inside.SelectMany(x => x)];
+    }
+    static byte[] Int(params int[] values) => [.. values.SelectMany(v => new[] { (byte)(v >> 24), (byte)(v >> 16), (byte)(v >> 8), (byte)v })];
+    static byte[] Name(string name) => System.Text.Encoding.Latin1.GetBytes(name);
+    static byte[] Track(string kind, string codec, int w, int h) => Box("trak", Box("tkhd", new byte[76], Int(w << 16, h << 16)),
+        Box("mdia", Box("hdlr", Int(0, 0), Name(kind), new byte[13]), Box("minf", Box("stbl", Box("stsd", Int(0, 1), Box(codec, new byte[70]))))));
+
+    public static byte[] Mp4(int w = 720, int h = 1280, double seconds = 15, string codec = "avc1", string sound = "mp4a", bool fragments = false, bool indexLast = false, int size = 5_000_000)
+    {
+        var index = Box("moov", [Box("mvhd", Int(0, 0, 0, 1000, (int)(seconds * 1000)), new byte[80]), Track("soun", sound, 0, 0), Track("vide", codec, w, h), .. fragments ? new[] { Box("mvex", new byte[8]) } : []]);
+        var pictures = new byte[size];
+        new Random(5).NextBytes(pictures);
+        var data = Box("mdat", pictures);
+        return [.. Box("ftyp", Name("isom"), Int(512)), .. indexLast ? data : index, .. indexLast ? index : data];
     }
 }
 

@@ -32,7 +32,7 @@ public class AccessTests
     public async Task Every_route_is_locked()
     {
         var app = await App.Get();
-        var open = new HashSet<string> { "/health", "/openapi/{documentName}.json", "/oauth/{network}/callback", "/media/{id:int}.jpg", "/previews/{templateId:int}/{kitId:int}.jpg" };
+        var open = new HashSet<string> { "/health", "/openapi/{documentName}.json", "/oauth/{network}/callback", "/media/{id:int}.jpg", "/media/{id:int}.mp4", "/previews/{templateId:int}/{kitId:int}.jpg" };
         var routes = app.Factory.Services.GetServices<Microsoft.AspNetCore.Routing.EndpointDataSource>().SelectMany(s => s.Endpoints).OfType<Microsoft.AspNetCore.Routing.RouteEndpoint>().ToList();
         var checkedRoutes = 0;
         foreach (var route in routes)

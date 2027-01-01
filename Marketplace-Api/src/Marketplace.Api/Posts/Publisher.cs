@@ -1,6 +1,7 @@
 using Marketplace.Api.Data;
 using Marketplace.Api.Security;
 using Marketplace.Api.Social;
+using Marketplace.Api.Videos;
 using Microsoft.EntityFrameworkCore;
 
 namespace Marketplace.Api.Posts;
@@ -57,6 +58,7 @@ public sealed class Publisher(IServiceScopeFactory scopes, Settings settings, IL
         var active = await db.Clients.AnyAsync(c => c.Id == owner.ClientId && c.Active);
         var image = post.ImageMediaId is null ? null : (await db.Media.AsNoTracking().Include(m => m.Content).SingleAsync(m => m.Id == post.ImageMediaId)).Content.Bytes;
         var link = post.ImageMediaId is null ? "" : services.GetRequiredService<PictureLinks>().For(post.ImageMediaId.Value, TimeSpan.FromDays(1));
+        var video = post.VideoMediaId is not { } videoId ? null : new Film(() => StoredVideo.Open(db, videoId), services.GetRequiredService<PictureLinks>().For(videoId, TimeSpan.FromDays(1), "mp4"), post.CoverAtMs);
         var connector = services.GetRequiredService<Connector>();
 
         foreach (var network in post.Networks.Split(' ', StringSplitOptions.RemoveEmptyEntries))
@@ -68,8 +70,9 @@ public sealed class Publisher(IServiceScopeFactory scopes, Settings settings, IL
             {
                 result = new PostResult { PostId = post.Id, Network = network, Status = ResultStatus.Pending };
                 db.Add(result);
+                post.ClaimedAt = DateTime.UtcNow; // a video takes minutes on each network: this one is still at work, not stuck
                 await db.SaveChangesAsync();
-                await Send(network, result, active, post.Caption, image, link, connector);
+                await Send(network, result, active, new(post.Caption, image, link, video), connector);
             }
             result.At = DateTime.UtcNow;
             await db.SaveChangesAsync();
@@ -81,7 +84,7 @@ public sealed class Publisher(IServiceScopeFactory scopes, Settings settings, IL
     }
 
     // Never tried again by itself: a second try could publish the post twice.
-    async Task Send(string network, PostResult result, bool active, string caption, byte[]? image, string link, Connector connector)
+    async Task Send(string network, PostResult result, bool active, Outgoing post, Connector connector)
     {
         if (Networks.ByHand(network))
         {
@@ -91,8 +94,8 @@ public sealed class Publisher(IServiceScopeFactory scopes, Settings settings, IL
         try
         {
             if (!active) throw new NetworkException("This app is not active.");
-            if (image is not null && Networks.NeedsPublicImage(network) && !link.StartsWith("https://") && settings.Social.FakeBase == "") throw new NetworkException($"{Networks.Label(network)} has to fetch the picture, so this server needs a public https address.");
-            var sent = await connector.Publish(network, new(caption, image, link));
+            if (post.Image is not null && Networks.NeedsPublicImage(network) && !post.ImageUrl.StartsWith("https://") && settings.Social.FakeBase == "") throw new NetworkException($"{Networks.Label(network)} has to fetch the {(post.Film is null || !Networks.TakesVideo(network) ? "picture" : "video")}, so this server needs a public https address.");
+            var sent = await connector.Publish(network, post);
             (result.Status, result.ExternalId, result.Url) = (ResultStatus.Published, Text.Plain(sent.ExternalId, 300), Text.Plain(sent.Url, 501) is { Length: <= 500 } url ? url : "");
         }
         catch (Exception e)

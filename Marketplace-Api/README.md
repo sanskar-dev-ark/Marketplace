@@ -97,7 +97,7 @@ To have us fetch user details instead of being sent them, set these on the clien
    - `Marketplace__OwnerKey`: `openssl rand -hex 32`
    - `Marketplace__SigningKey`: `openssl rand -base64 48`
    - `Marketplace__EncryptionKey`: `openssl rand -base64 32`. **Back this one up**: without it every social account has to be connected again.
-   - `Marketplace__PublicUrl`: the https address. Instagram and Google fetch pictures from it.
+   - `Marketplace__PublicUrl`: the https address. Instagram and Google fetch pictures and videos from it. A proxy in front must allow requests of 100 MB for `/v1/videos`.
    - `Marketplace__TrustedProxies`: the address of the proxy in front, if there is one. Without it every visitor seems to have the proxy's address.
 3. Create or update the tables with a login that may change them: `ConnectionStrings__Migrations="..." dotnet Marketplace.Api.dll migrate`.
 4. On Linux install `libfontconfig1` and `fonts-noto-core`, or Hindi, Gujarati and other Indian scripts come out as empty boxes.

@@ -36,11 +36,11 @@ public sealed class PictureLinks(Settings settings)
 {
     readonly byte[] key = HMACSHA256.HashData(settings.SigningBytes, "picture-links"u8);
 
-    public string For(int mediaId, TimeSpan life)
+    public string For(int mediaId, TimeSpan life, string ending = "jpg")
     {
         // Rounded up to the hour, so repeated calls give the same link and browsers can cache the picture.
         var until = (DateTimeOffset.UtcNow.Add(life).ToUnixTimeSeconds() / 3600 + 1) * 3600;
-        return $"{settings.PublicUrl.TrimEnd('/')}/media/{mediaId}.jpg?until={until}&sig={Sign($"media|{mediaId}|{until}")}";
+        return $"{settings.PublicUrl.TrimEnd('/')}/media/{mediaId}.{ending}?until={until}&sig={Sign($"media|{mediaId}|{until}")}";
     }
 
     public bool Valid(int mediaId, long until, string signature) =>

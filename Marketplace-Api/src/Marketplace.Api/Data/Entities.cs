@@ -124,6 +124,7 @@ public class Template : IOwnedByClient
 }
 
 [Index(nameof(ClientId), nameof(UserId))]
+/// <summary>A picture, or a video of a post (ContentType video/mp4).</summary>
 public class Media : IOwnedByClient
 {
     public int Id { get; set; }
@@ -192,6 +193,11 @@ public class Post : IOwnedByClient
     /// <summary>The finished picture, drawn when the post was saved.</summary>
     public int? ImageMediaId { get; set; }
     public Media? Image { get; set; }
+    /// <summary>The video that goes out. The finished picture is then its cover, for networks that take no video.</summary>
+    public int? VideoMediaId { get; set; }
+    public Media? Video { get; set; }
+    /// <summary>The moment of the video that is its cover, in milliseconds.</summary>
+    public int? CoverAtMs { get; set; }
     public DateTime? ScheduledAt { get; set; }
     public DateTime? PublishedAt { get; set; }
     public DateTime? ClaimedAt { get; set; }

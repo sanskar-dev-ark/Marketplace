@@ -26,10 +26,18 @@ public sealed class Cleaner(IServiceScopeFactory scopes, Settings settings, ILog
         await db.ConnectAttempts.IgnoreQueryFilters().Where(a => a.CreatedAt < attempts).ExecuteDeleteAsync(cancel);
         await db.AiUsage.Where(u => u.Day < usage).ExecuteDeleteAsync(cancel); // the usage report goes back 62 days
         if (settings.KeepAuditDays > 0) await db.Audit.Where(a => a.At < audit).ExecuteDeleteAsync(cancel);
+        if (settings.KeepVideosDays > 0)
+        {
+            var videos = now.AddDays(-settings.KeepVideosDays);
+            await db.Posts.IgnoreQueryFilters().Where(p => p.VideoMediaId != null && p.PublishedAt < videos && (p.Status == PostStatus.Published || p.Status == PostStatus.Failed)).ExecuteUpdateAsync(s => s.SetProperty(p => p.VideoMediaId, (int?)null), cancel);
+        }
+        // A video is sent just before its post is saved, so one without a post is left over. Few at a time: they are large.
+        var unposted = now.AddDays(-2);
+        while (await db.Database.ExecuteSqlAsync($"DELETE TOP (10) m FROM Media m WHERE m.ContentType = 'video/mp4' AND m.CreatedAt < {unposted} AND NOT EXISTS (SELECT 1 FROM Posts p WHERE p.VideoMediaId = m.Id)", cancel) == 10) { }
         if (settings.KeepUnusedPicturesDays <= 0) return;
         // Checked and deleted in one statement, a few at a time so nobody has to wait long. The picture's bytes go with it.
         while (await db.Database.ExecuteSqlAsync($"""
-            DELETE TOP (100) m FROM Media m WHERE m.CreatedAt < {pictures}
+            DELETE TOP (100) m FROM Media m WHERE m.CreatedAt < {pictures} AND m.ContentType <> 'video/mp4'
                 AND NOT EXISTS (SELECT 1 FROM Users u WHERE u.LogoMediaId = m.Id)
                 AND NOT EXISTS (SELECT 1 FROM BrandKits b WHERE b.LogoMediaId = m.Id)
                 AND NOT EXISTS (SELECT 1 FROM Posts p WHERE p.ImageMediaId = m.Id)

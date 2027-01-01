@@ -2,6 +2,7 @@ using Marketplace.Api.Ai;
 using Marketplace.Api.Data;
 using Marketplace.Api.Designs;
 using Marketplace.Api.Security;
+using Marketplace.Api.Videos;
 using Microsoft.EntityFrameworkCore;
 
 namespace Marketplace.Api.Endpoints;
@@ -32,11 +33,13 @@ public sealed class Workspace(MarketplaceDb db, Caller caller, Renderer renderer
 
     /* ---------- pictures ---------- */
 
+    const string Video = "video/mp4";
+
     // Library pictures (no owner) are for everyone in the client app; the rest only for the person who added them.
-    IQueryable<Media> Usable => db.Media.Where(m => m.UserId == null || (!caller.IsAdmin && m.UserId == caller.UserId));
+    IQueryable<Media> Usable => db.Media.Where(m => m.ContentType != Video).Where(m => m.UserId == null || (!caller.IsAdmin && m.UserId == caller.UserId));
 
     /// <summary>What the person added. Pictures drawn for a post are not their own material.</summary>
-    public IQueryable<Media> Own => db.Media.Where(m => m.UserId == caller.UserId && !db.Posts.Any(p => p.ImageMediaId == m.Id));
+    public IQueryable<Media> Own => db.Media.Where(m => m.UserId == caller.UserId && m.ContentType != Video && !db.Posts.Any(p => p.ImageMediaId == m.Id));
 
     public string? Link(int? mediaId) => mediaId is { } id ? links.For(id, LinkLife) : null;
 
@@ -68,6 +71,39 @@ public sealed class Workspace(MarketplaceDb db, Caller caller, Renderer renderer
     }
 
     public object View(Media m) => new { m.Id, src = $"media:{m.Id}", url = Link(m.Id), m.Width, m.Height };
+
+    /* ---------- videos ---------- */
+
+    // A video is held in memory while it is checked and stored, so only a few are taken at once.
+    static readonly SemaphoreSlim VideoTurn = new(6);
+
+    /// <summary>Checks and stores a video of the person making the request, and saves.</summary>
+    public async Task<object> AddVideo(HttpRequest request, CancellationToken cancel)
+    {
+        if (await db.Media.CountAsync(m => m.UserId == caller.UserId && m.ContentType == Video, cancel) >= Limits.VideosPerUser) throw ApiException.Conflict("You have reached the limit of stored videos. Delete some video posts first; what is on the networks stays there.");
+        if (request.ContentLength > Limits.Video) throw new ApiException(413, "too_large", $"The video can be at most {Limits.Video / 1024 / 1024} MB.");
+        if (!await VideoTurn.WaitAsync(TimeSpan.FromSeconds(30), cancel)) throw new ApiException(503, "busy", "Many videos are being sent right now. Please try again in a minute.");
+        try
+        {
+            using var body = new MemoryStream((int)(request.ContentLength ?? 0));
+            var buffer = new byte[81920];
+            for (int read; (read = await request.Body.ReadAsync(buffer, cancel)) > 0;)
+            {
+                if (body.Length + read > Limits.Video) throw new ApiException(413, "too_large", $"The video can be at most {Limits.Video / 1024 / 1024} MB.");
+                body.Write(buffer, 0, read);
+            }
+            var (width, height, seconds) = VideoCheck.Look(body.GetBuffer().AsSpan(0, (int)body.Length));
+            var media = Store((body.ToArray(), Video, width, height), caller.UserId);
+            db.Database.SetCommandTimeout(TimeSpan.FromMinutes(3));
+            await db.SaveChangesAsync(cancel);
+            return new { media.Id, url = VideoLink(media.Id), media.Width, media.Height, seconds = Math.Round(seconds, 2) };
+        }
+        finally { VideoTurn.Release(); }
+    }
+
+    public string? VideoLink(int? mediaId) => mediaId is { } id ? links.For(id, LinkLife, "mp4") : null;
+
+    public async Task<Media> PostVideo(int id) => await db.Media.SingleOrDefaultAsync(m => m.Id == id && m.UserId == caller.UserId && m.ContentType == Video) ?? throw ApiException.NotFound("That video");
 
     /* ---------- designs ---------- */
 

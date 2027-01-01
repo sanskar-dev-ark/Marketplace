@@ -17,7 +17,10 @@ public sealed class Fakes
     public ConcurrentQueue<string> Revoked { get; } = new();
     /// <summary>Facebook Page id to how it should behave: "fail", "expired", "hang-up".</summary>
     public ConcurrentDictionary<string, string> Mood { get; } = new();
-    int counter;
+    /// <summary>The parts of a video that went to LinkedIn.</summary>
+    public ConcurrentQueue<(string Path, byte[] Bytes)> Uploaded { get; } = new();
+    int counter, looks;
+    static string Host(string path) => path.Split('/', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
 
     public static async Task<Fakes> Start()
     {
@@ -37,6 +40,7 @@ public sealed class Fakes
         var path = http.Request.Path.Value!;
         var body = "";
         string Field(string n) => http.Request.HasFormContentType ? http.Request.Form[n].ToString() : http.Request.Query[n].ToString();
+        if (Host(path) == "upload.linkedin.test" && http.Request.Method == "PUT") { var got = new MemoryStream(); await http.Request.Body.CopyToAsync(got); Uploaded.Enqueue((path, got.ToArray())); http.Response.Headers.ETag = $"\"part-{path[^1]}\""; return; }
         if (!http.Request.HasFormContentType) body = await new StreamReader(http.Request.Body).ReadToEndAsync();
         var token = Field("access_token") is { Length: > 0 } t ? t : http.Request.Headers.Authorization.ToString().Replace("Bearer ", "");
         Task Json(object value, int status = 200) { http.Response.StatusCode = status; return http.Response.WriteAsJsonAsync(value); }
@@ -56,6 +60,12 @@ public sealed class Fakes
         // The sign-in code names the account, so each test has its own.
         switch (parts[0])
         {
+            case "graph-video.facebook.com":
+                if (Field("appsecret_proof") == "" || parts[3] != "videos" || http.Request.Form.Files["source"] is not { Length: > 1000 } film) { await Json(new { error = new { message = "no video" } }, 400); return; }
+                Sent.Enqueue(("facebook-video", parts[2], $"{film.Length}|{Field("description")}"));
+                await Json(new { id = $"vid{id}" });
+                return;
+            case "graph.facebook.com" when Field("fields") == "post_id": await Json(new { post_id = "feed-" + parts[2] }); return;
             case "graph.facebook.com":
                 if (path.EndsWith("/oauth/access_token")) await Json(new { access_token = Field("fb_exchange_token") is { Length: > 0 } brief ? brief : "SECRET-" + Field("code") });
                 else if (path.EndsWith("/me/accounts"))
@@ -81,7 +91,7 @@ public sealed class Fakes
             case "graph.instagram.com":
                 if (path.EndsWith("access_token")) await Json(new { access_token = "SECRET-long-" + Field("access_token")["SECRET-short-".Length..], expires_in = 5184000 });
                 else if (path.EndsWith("/me")) await Json(new { user_id = token.Split('-', 3)[2], username = "shop", name = "Shop" });
-                else if (path.EndsWith("/media") && http.Request.Method == "POST") { Sent.Enqueue(("instagram-picture", parts[2], Field("image_url"))); await Json(new { id = $"c{id}" }); }
+                else if (path.EndsWith("/media") && http.Request.Method == "POST") { if (Field("media_type") == "REELS") Sent.Enqueue(("instagram-video", parts[2], $"{Field("video_url")} {Field("thumb_offset")}")); else Sent.Enqueue(("instagram-picture", parts[2], Field("image_url"))); await Json(new { id = $"c{id}" }); }
                 else if (path.EndsWith("/media_publish")) { Sent.Enqueue(("instagram", parts[2], $"ig{id}")); await Json(new { id = $"ig{id}" }); }
                 else if (path.EndsWith("/media")) await Json(new { data = Array.Empty<object>() });
                 else await Json(new { status_code = "FINISHED", permalink = "https://instagram.test/p/1" });
@@ -90,7 +100,18 @@ public sealed class Fakes
             case "api.linkedin.com":
                 if (path == "/api.linkedin.com/v2/userinfo") await Json(new { sub = token["SECRET-".Length..], name = "Asha" });
                 else if (path == "/api.linkedin.com/rest/images") await Json(new { value = new { uploadUrl = "https://upload.linkedin.test/x", image = "urn:li:image:1" } });
-                else { var post = JsonNode.Parse(body)!; Sent.Enqueue(("linkedin", post["author"]!.ToString(), post["commentary"]!.ToString())); http.Response.Headers["x-restli-id"] = $"urn:li:share:{id}"; http.Response.StatusCode = 201; }
+                else if (path == "/api.linkedin.com/rest/videos")
+                {
+                    if (Field("action") == "initializeUpload")
+                    {
+                        var size = (long)JsonNode.Parse(body)!["initializeUploadRequest"]!["fileSizeBytes"]!;
+                        const long part = 4194304;
+                        await Json(new { value = new { video = "urn:li:video:1", uploadToken = "", uploadInstructions = Enumerable.Range(0, (int)((size + part - 1) / part)).Select(n => new { uploadUrl = $"https://upload.linkedin.test/v/{n}", firstByte = n * part, lastByte = Math.Min(size, (n + 1) * part) - 1 }) } });
+                    }
+                    else { Sent.Enqueue(("linkedin-parts", "", string.Join(' ', JsonNode.Parse(body)!["finalizeUploadRequest"]!["uploadedPartIds"]!.AsArray().Select(x => x!.ToString())))); await Json(new { }); }
+                }
+                else if (path.StartsWith("/api.linkedin.com/rest/videos/")) await Json(new { status = Interlocked.Increment(ref looks) % 2 == 1 ? "PROCESSING" : "AVAILABLE" });
+                else { var post = JsonNode.Parse(body)!; if (post["content"]?["media"]?["id"]?.ToString() == "urn:li:video:1") Sent.Enqueue(("linkedin-video", post["author"]!.ToString(), "")); Sent.Enqueue(("linkedin", post["author"]!.ToString(), post["commentary"]!.ToString())); http.Response.Headers["x-restli-id"] = $"urn:li:share:{id}"; http.Response.StatusCode = 201; }
                 return;
             case "upload.linkedin.test": return;
             case "oauth2.googleapis.com":
@@ -102,7 +123,7 @@ public sealed class Fakes
             case "mybusiness.googleapis.com":
                 if (path.EndsWith("/reviews")) await Json(new { averageRating = 4.6, totalReviewCount = 12, reviews = new[] { new { name = "r1", starRating = "FIVE", comment = "Great", reviewer = new { displayName = "Ravi" } } } });
                 else if (http.Request.Method == "GET") await Json(new { localPosts = Array.Empty<object>() });
-                else { Sent.Enqueue(("google_business", token, JsonNode.Parse(body)!["summary"]!.ToString())); await Json(new { name = $"accounts/1/locations/9/localPosts/{id}", searchUrl = "https://google.test/p" }); }
+                else { var local = JsonNode.Parse(body)!; Sent.Enqueue(("google-media", token, local["summary"] + local["media"]!.ToJsonString())); Sent.Enqueue(("google_business", token, local["summary"]!.ToString())); await Json(new { name = $"accounts/1/locations/9/localPosts/{id}", searchUrl = "https://google.test/p" }); }
                 return;
         }
         await Json(new { error = "unknown " + path }, 404);

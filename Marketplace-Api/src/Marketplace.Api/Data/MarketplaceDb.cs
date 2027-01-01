@@ -47,6 +47,7 @@ public class MarketplaceDb(DbContextOptions<MarketplaceDb> options, Caller calle
         model.Entity<BrandKit>().HasOne<Media>().WithMany().HasForeignKey(b => b.LogoMediaId).OnDelete(DeleteBehavior.Restrict);
         model.Entity<EndUser>().HasOne(u => u.Logo).WithMany().HasForeignKey(u => u.LogoMediaId).OnDelete(DeleteBehavior.Restrict);
         model.Entity<Post>().HasOne(p => p.Image).WithMany().HasForeignKey(p => p.ImageMediaId).OnDelete(DeleteBehavior.Restrict);
+        model.Entity<Post>().HasOne(p => p.Video).WithMany().HasForeignKey(p => p.VideoMediaId).OnDelete(DeleteBehavior.Restrict);
 
         // Always exactly this long.
         foreach (var color in new[] { nameof(BrandKit.PrimaryColor), nameof(BrandKit.SecondaryColor) }) model.Entity<BrandKit>().Property(color).IsFixedLength();
@@ -62,7 +63,7 @@ public class MarketplaceDb(DbContextOptions<MarketplaceDb> options, Caller calle
         Limited<Template>(nameof(Template.DesignJson), "varchar(max)", Limits.Design);
         Limited<Post>(nameof(Post.DesignJson), "varchar(max)", Limits.Design);
         Limited<Connection>(nameof(Connection.PlacesEncrypted), "varchar(max)", Limits.Places);
-        Limited<MediaContent>(nameof(MediaContent.Bytes), "varbinary(max)", Limits.Picture);
+        Limited<MediaContent>(nameof(MediaContent.Bytes), "varbinary(max)", Limits.Video);
 
         void OnlyValuesOf<T, TEnum>(string column) where T : class where TEnum : struct, Enum =>
             model.Entity<T>().ToTable(t => t.HasCheckConstraint($"CK_{model.Entity<T>().Metadata.GetTableName()}_{column}", $"[{column}] IN ({string.Join(", ", Enum.GetNames<TEnum>().Select(n => $"'{n}'"))})"));

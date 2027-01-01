@@ -3,6 +3,7 @@ using Marketplace.Api.Designs;
 using Marketplace.Api.Posts;
 using Marketplace.Api.Security;
 using Marketplace.Api.Social;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace Marketplace.Api.Endpoints;
@@ -11,7 +12,9 @@ public sealed record StartInput(string? ReturnUrl);
 public sealed record FinishInput(string? State, string? Code);
 public sealed record SelectInput(string? Id);
 /// <param name="Action">"draft" (default), "schedule" (needs scheduledAt) or "now".</param>
-public sealed record PostInput(string? Action, string? Caption, string[]? Networks, Design? Design, int? BrandKitId, int? TemplateId, DateTimeOffset? ScheduledAt);
+/// <param name="VideoMediaId">From POST /v1/videos. The design is then the cover, shown where a network takes no video.</param>
+/// <param name="CoverAtMs">The moment of the video that is its cover.</param>
+public sealed record PostInput(string? Action, string? Caption, string[]? Networks, Design? Design, int? BrandKitId, int? TemplateId, DateTimeOffset? ScheduledAt, int? VideoMediaId = null, int? CoverAtMs = null);
 
 /// <summary>For end users: social accounts, posts and the calendar.</summary>
 public static class PostEndpoints
@@ -43,6 +46,9 @@ public static class PostEndpoints
 
         /* ---------- posts ---------- */
 
+        user.MapPost("/videos", (HttpRequest request, Workspace work, CancellationToken cancel) => work.AddVideo(request, cancel)).WithMetadata(new RequestSizeLimitAttribute(Limits.Video + 1024)).WithTags("Posts")
+            .WithSummary("Upload a video for a post as the request body: a plain MP4 (H.264, AAC, index first), 3 seconds to 10 minutes, at most 100 MB.");
+
         var posts = user.MapGroup("/posts").WithTags("Posts");
         posts.MapGet("", async (string? status, int? page, int? pageSize, MarketplaceDb db, Workspace work, Caller caller) =>
         {
@@ -50,7 +56,7 @@ public static class PostEndpoints
                 ?? throw ApiException.Bad($"\"status\" must be one of: {string.Join(", ", Enum.GetNames<PostStatus>()).ToLowerInvariant()}.");
             var (skip, take) = Workspace.Page(page, pageSize);
             var mine = db.Posts.AsNoTracking().Where(p => p.UserId == caller.UserId && (wanted == null || p.Status == wanted));
-            return new { total = await mine.CountAsync(), items = (await mine.Include(p => p.Results).OrderByDescending(p => p.UpdatedAt).ThenByDescending(p => p.Id).Skip(skip).Take(take).ToListAsync()).Select(p => View(p, work, false)) };
+            return new { total = await mine.CountAsync(), items = (await mine.Include(p => p.Results).Include(p => p.Video).OrderByDescending(p => p.UpdatedAt).ThenByDescending(p => p.Id).Skip(skip).Take(take).ToListAsync()).Select(p => View(p, work, false)) };
         });
         posts.MapGet("/{id:int}", async (int id, MarketplaceDb db, Workspace work, Caller caller) => View(await Find(id, db, caller), work, true));
         posts.MapPost("", async (PostInput i, MarketplaceDb db, Workspace work, Connector connector, Publisher publisher, Caller caller) =>
@@ -83,8 +89,10 @@ public static class PostEndpoints
             var post = await Find(id, db, caller);
             if (post.Status == PostStatus.Publishing) throw ApiException.Conflict("This post is being published right now.");
             await RemoveImage(post, db);
+            var video = post.VideoMediaId;
             db.Remove(post);
             await db.SaveChangesAsync();
+            await RemoveVideo(video, db);
             return Results.NoContent();
         }).WithSummary("Delete a post here. What is already on a network stays there.");
 
@@ -94,7 +102,7 @@ public static class PostEndpoints
         {
             var (start, end) = (from.UtcDateTime, to.UtcDateTime);
             if (end <= start || end - start > TimeSpan.FromDays(100)) throw ApiException.Bad("\"to\" must be after \"from\", at most 100 days later.");
-            var mine = await db.Posts.AsNoTracking().Include(p => p.Results).Where(p => p.UserId == caller.UserId && p.Status != PostStatus.Draft && (p.PublishedAt ?? p.ScheduledAt) >= start && (p.PublishedAt ?? p.ScheduledAt) < end).ToListAsync();
+            var mine = await db.Posts.AsNoTracking().Include(p => p.Results).Include(p => p.Video).Where(p => p.UserId == caller.UserId && p.Status != PostStatus.Draft && (p.PublishedAt ?? p.ScheduledAt) >= start && (p.PublishedAt ?? p.ScheduledAt) < end).ToListAsync();
             var ours = (await db.PostResults.Where(r => r.ExternalId != "" && db.Posts.Any(p => p.Id == r.PostId && p.UserId == caller.UserId)).Select(r => new { r.Network, r.ExternalId }).ToListAsync()).Select(r => (r.Network, r.ExternalId)).ToHashSet();
             var elsewhere = new List<object>();
             var problems = new List<object>();
@@ -109,22 +117,22 @@ public static class PostEndpoints
     }
 
     static async Task<Post> Find(int id, MarketplaceDb db, Caller caller) =>
-        await db.Posts.Include(p => p.Results).SingleOrDefaultAsync(p => p.Id == id && p.UserId == caller.UserId) ?? throw ApiException.NotFound("That post");
+        await db.Posts.Include(p => p.Results).Include(p => p.Video).SingleOrDefaultAsync(p => p.Id == id && p.UserId == caller.UserId) ?? throw ApiException.NotFound("That post");
 
     static object View(Post p, Workspace work, bool full)
     {
         var design = full && p.DesignJson is not null ? Design.FromJson(p.DesignJson) : null;
         return new
         {
-            p.Id, p.Status, p.Caption, networks = p.Networks.Split(' ', StringSplitOptions.RemoveEmptyEntries), p.BrandKitId, p.TemplateId, imageUrl = work.Link(p.ImageMediaId), p.ScheduledAt, p.PublishedAt, p.UpdatedAt,
-            results = p.Results.Select(r => Result(r, p.Caption)), design, pictures = design is null ? null : work.Pictures(design)
+            p.Id, p.Status, p.Caption, networks = p.Networks.Split(' ', StringSplitOptions.RemoveEmptyEntries), p.BrandKitId, p.TemplateId, imageUrl = work.Link(p.ImageMediaId), video = p.Video is null ? null : new { p.Video.Id, url = work.VideoLink(p.Video.Id), p.Video.Width, p.Video.Height }, p.CoverAtMs, p.ScheduledAt, p.PublishedAt, p.UpdatedAt,
+            results = p.Results.Select(r => Result(r, p.Caption, p.VideoMediaId is not null)), design, pictures = design is null ? null : work.Pictures(design)
         };
     }
 
     // What to do by hand follows from the caption, so it is worked out here instead of being stored with every post.
-    static object Result(PostResult r, string caption)
+    static object Result(PostResult r, string caption, bool video)
     {
-        var (message, url) = r.Status == ResultStatus.ByHand ? Networks.HandSteps(r.Network, caption) : (r.Message, r.Url);
+        var (message, url) = r.Status == ResultStatus.ByHand ? Networks.HandSteps(r.Network, caption, video) : (r.Message, r.Url);
         return new { r.Network, r.Status, url, message, r.At };
     }
 
@@ -132,6 +140,12 @@ public static class PostEndpoints
     {
         if (post.ImageMediaId is { } old && await db.Media.SingleOrDefaultAsync(m => m.Id == old) is { } media) db.Remove(media);
         (post.Image, post.ImageMediaId) = (null, null);
+    }
+
+    /// <summary>"Post again" gives two posts the same video: it goes with the last of them.</summary>
+    static async Task RemoveVideo(int? id, MarketplaceDb db)
+    {
+        if (id is { } old) await db.Media.Where(m => m.Id == old && !db.Posts.Any(p => p.VideoMediaId == old)).ExecuteDeleteAsync();
     }
 
     static async Task CheckNetworks(IEnumerable<string> networks, DateTime at, Connector connector)
@@ -162,6 +176,12 @@ public static class PostEndpoints
             }
             await CheckNetworks(networks, post.ScheduledAt!.Value, connector);
         }
+        if (i.VideoMediaId is not null && i.Design is null) throw ApiException.Bad("A video needs a design as its cover.");
+        if (i.CoverAtMs is < 0 or > 600_000) throw ApiException.Bad("\"coverAtMs\" must be a moment of the video.");
+        var before = post.VideoMediaId;
+        post.Video = i.VideoMediaId is { } wanted ? await work.PostVideo(wanted) : null;
+        post.VideoMediaId = post.Video?.Id;
+        post.CoverAtMs = post.Video is null ? null : i.CoverAtMs;
         if (i.TemplateId is { } templateId) await work.Template(templateId);
         post.TemplateId = i.TemplateId;
         await RemoveImage(post, db);
@@ -178,6 +198,7 @@ public static class PostEndpoints
         post.Status = action == "draft" ? PostStatus.Draft : PostStatus.Scheduled;
         post.UpdatedAt = now;
         await db.SaveChangesAsync();
+        if (before != post.VideoMediaId) await RemoveVideo(before, db);
         if (action == "now") publisher.Wake();
         return View(post, work, true);
     }

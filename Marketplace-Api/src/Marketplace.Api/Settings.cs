@@ -23,6 +23,8 @@ public sealed class Settings
     public bool RunScheduler { get; set; } = true;
     /// <summary>A picture this old that no post, brand kit, profile or template uses is deleted. 0 keeps everything.</summary>
     public int KeepUnusedPicturesDays { get; set; } = 90;
+    /// <summary>A video is large, so this long after its post went out only the cover picture is kept. 0 keeps every video.</summary>
+    public int KeepVideosDays { get; set; } = 30;
     /// <summary>How long the record of who did what is kept. 0 keeps everything.</summary>
     public int KeepAuditDays { get; set; } = 365;
     public OpenAiSettings OpenAi { get; set; } = new();
@@ -91,13 +93,14 @@ public sealed class SocialSettings
     /// <summary>Tests only: every network address is sent here instead.</summary>
     public string FakeBase { get; set; } = "";
     public int InstagramPollMs { get; set; } = 3000;
+    public int LinkedInPollMs { get; set; } = 5000;
 }
 
 /// <summary>Sizes used both by the code and by the database.</summary>
 public static class Limits
 {
-    public const int Caption = 500, Design = 20_000, Places = 400_000, Picture = 4 * 1024 * 1024;
-    public const int PostsPerUser = 2000, PicturesPerUser = 1000;
+    public const int Caption = 500, Design = 20_000, Places = 400_000, Picture = 4 * 1024 * 1024, Video = 100 * 1024 * 1024;
+    public const int PostsPerUser = 2000, PicturesPerUser = 1000, VideosPerUser = 60;
 }
 
 /// <summary>An error whose message is safe to show to the caller.</summary>

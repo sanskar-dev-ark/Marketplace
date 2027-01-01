@@ -10,6 +10,7 @@ using Marketplace.Api.Endpoints;
 using Marketplace.Api.Posts;
 using Marketplace.Api.Security;
 using Marketplace.Api.Social;
+using Marketplace.Api.Videos;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Data.SqlClient;
@@ -52,7 +53,7 @@ services.AddSingleton<Vault>().AddSingleton<PictureLinks>().AddSingleton<SafeHtt
 services.AddScoped<Access>().AddScoped<Workspace>().AddScoped<AiTasks>().AddScoped<Connector>();
 services.AddMemoryCache(o => o.SizeLimit = 200 * 1024 * 1024);
 services.AddHttpClient<OpenAi>(c => c.Timeout = TimeSpan.FromMinutes(4)).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
-services.AddHttpClient<Networks>(c => c.Timeout = TimeSpan.FromSeconds(30)).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false }).RemoveAllLoggers(); // the addresses hold tokens
+services.AddHttpClient<Networks>(c => c.Timeout = TimeSpan.FromMinutes(6)).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false }).RemoveAllLoggers(); // the addresses hold tokens
 services.AddSingleton<Publisher>().AddHostedService(p => p.GetRequiredService<Publisher>());
 services.AddSingleton<Cleaner>().AddHostedService(p => p.GetRequiredService<Cleaner>());
 
@@ -168,10 +169,20 @@ PostEndpoints.Map(app);
 app.MapGet("/media/{id:int}.jpg", async (int id, long until, string sig, HttpContext http, MarketplaceDb db, PictureLinks links) =>
 {
     if (!links.Valid(id, until, sig)) throw new ApiException(403, "link_expired", "This picture link is not valid any more.");
-    var media = await db.Media.IgnoreQueryFilters().AsNoTracking().Include(m => m.Content).SingleOrDefaultAsync(m => m.Id == id) ?? throw ApiException.NotFound("That picture");
+    var media = await db.Media.IgnoreQueryFilters().AsNoTracking().Include(m => m.Content).SingleOrDefaultAsync(m => m.Id == id && m.ContentType != "video/mp4") ?? throw ApiException.NotFound("That picture");
     http.Response.Headers.CacheControl = "private, max-age=3600";
     http.Response.Headers["Cross-Origin-Resource-Policy"] = "cross-origin";
     return Results.Bytes(media.Content.Bytes, media.ContentType);
+}).RequireRateLimiting("public").ExcludeFromDescription();
+
+// A player asks for parts of a video; a network fetches all of it.
+app.MapGet("/media/{id:int}.mp4", async (int id, long until, string sig, HttpContext http, MarketplaceDb db, PictureLinks links) =>
+{
+    if (!links.Valid(id, until, sig)) throw new ApiException(403, "link_expired", "This video link is not valid any more.");
+    var video = await StoredVideo.Open(db, id) ?? throw ApiException.NotFound("That video");
+    http.Response.Headers.CacheControl = "private, max-age=3600";
+    http.Response.Headers["Cross-Origin-Resource-Policy"] = "cross-origin";
+    return Results.Stream(video, "video/mp4", enableRangeProcessing: true);
 }).RequireRateLimiting("public").ExcludeFromDescription();
 
 app.MapGet("/previews/{templateId:int}/{kitId:int}.jpg", async (int templateId, int kitId, string v, long until, string sig, HttpContext http, MarketplaceDb db, PictureLinks links, Caller caller, IMemoryCache cache, IServiceProvider scope, CancellationToken cancel) =>

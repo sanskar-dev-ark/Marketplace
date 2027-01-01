@@ -77,7 +77,7 @@ public static class UserEndpoints
         {
             var media = await db.Media.SingleOrDefaultAsync(m => m.Id == id && m.UserId == caller.UserId) ?? throw ApiException.NotFound("That picture");
             var text = $"\"media:{id}\"";
-            if (await db.Posts.AnyAsync(p => p.UserId == caller.UserId && (p.ImageMediaId == id || p.DesignJson!.Contains(text))) || await db.BrandKits.AnyAsync(b => b.LogoMediaId == id) || await db.Users.AnyAsync(u => u.LogoMediaId == id))
+            if (await db.Posts.AnyAsync(p => p.UserId == caller.UserId && (p.ImageMediaId == id || p.VideoMediaId == id || p.DesignJson!.Contains(text))) || await db.BrandKits.AnyAsync(b => b.LogoMediaId == id) || await db.Users.AnyAsync(u => u.LogoMediaId == id))
                 throw ApiException.Conflict("This picture is still used by a post or a brand kit.");
             db.Remove(media);
             await db.SaveChangesAsync();

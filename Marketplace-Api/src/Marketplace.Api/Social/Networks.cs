@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using Marketplace.Api.Videos;
 
 namespace Marketplace.Api.Social;
 
@@ -34,7 +35,13 @@ public sealed class Place
     public Secret Secret { get; set; } = new();
 }
 
-public sealed record Outgoing(string Caption, byte[]? Image, string ImageUrl);
+/// <param name="Film">The video, if the post is one. The picture is then its cover, for the networks that take no video.</param>
+public sealed record Outgoing(string Caption, byte[]? Image, string ImageUrl, Film? Film = null);
+/// <param name="Open">Opens the file from its beginning. A network that fetches it itself gets <paramref name="Url"/>.</param>
+public sealed record Film(Func<Task<StoredVideo?>> Open, string Url, int? CoverAtMs)
+{
+    public async Task<StoredVideo> Read() => await Open() ?? throw new NetworkException("The video of this post was deleted.");
+}
 public sealed record Sent(string ExternalId, string Url);
 public sealed record NetworkPost(string Id, string Text, string ImageUrl, string Url, DateTime? At, int? Likes, int? Comments);
 public sealed record Review(string Id, string Author, int Stars, string Text, DateTime? At, string Reply);
@@ -50,12 +57,14 @@ public sealed partial class Networks(HttpClient http, Settings settings)
     public static int CaptionLimit(string n) => n == "x" ? 280 : Limits.Caption;
     public static bool ByHand(string n) => n is "x" or "youtube";
     public static bool NeedsPublicImage(string n) => n is "instagram" or "google_business";
-    public static (string Message, string Url) HandSteps(string n, string caption) => n == "x"
-        ? ("Open X with your post ready, then press Post. Add the picture there.", $"https://x.com/intent/tweet?text={Uri.EscapeDataString(caption)}")
-        : ("Copy the caption and post it in your YouTube community tab.", "");
+    /// <summary>Google's posts only take photos through its API, so they show the cover.</summary>
+    public static bool TakesVideo(string n) => n is "facebook" or "instagram" or "linkedin";
+    public static (string Message, string Url) HandSteps(string n, string caption, bool video) => n == "x"
+        ? ($"Open X with your post ready, then press Post. Add the {(video ? "video" : "picture")} there.", $"https://x.com/intent/tweet?text={Uri.EscapeDataString(caption)}")
+        : (video ? "Upload the video on YouTube, with the caption as its description." : "Copy the caption and post it in your YouTube community tab.", "");
 
     readonly SocialSettings s = settings.Social;
-    const string Graph = "https://graph.facebook.com/v27.0", InstagramGraph = "https://graph.instagram.com/v27.0", LinkedIn = "https://api.linkedin.com", Gbp = "https://mybusiness.googleapis.com/v4";
+    const string Graph = "https://graph.facebook.com/v27.0", GraphVideo = "https://graph-video.facebook.com/v27.0", InstagramGraph = "https://graph.instagram.com/v27.0", LinkedIn = "https://api.linkedin.com", Gbp = "https://mybusiness.googleapis.com/v4";
 
     public bool Ready(string n) => n switch
     {
@@ -76,14 +85,16 @@ public sealed partial class Networks(HttpClient http, Settings settings)
         return address + (address.Contains('?') ? "&" : "?") + string.Join('&', query.Select(q => $"{Uri.EscapeDataString(q.Item1)}={Uri.EscapeDataString(q.Item2)}"));
     }
 
-    async Task<(JsonNode Data, HttpResponseHeaders Headers)> Call(string network, HttpMethod method, string address, string? token = null, HttpContent? body = null, (string, string)[]? query = null, bool linkedIn = false)
+    async Task<(JsonNode Data, HttpResponseHeaders Headers)> Call(string network, HttpMethod method, string address, string? token = null, HttpContent? body = null, (string, string)[]? query = null, bool linkedIn = false, bool large = false)
     {
         using var request = new HttpRequestMessage(method, Link(address, query ?? [])) { Content = body };
         if (token is not null) request.Headers.Authorization = new("Bearer", token);
         if (linkedIn) { request.Headers.Add("Linkedin-Version", s.LinkedInVersion); request.Headers.Add("X-Restli-Protocol-Version", "2.0.0"); }
         HttpResponseMessage response;
         string text;
-        try { response = await http.SendAsync(request); text = await response.Content.ReadAsStringAsync(); }
+        // Sending a video takes minutes; anything else that takes this long is not going to be answered.
+        using var patience = new CancellationTokenSource(large ? TimeSpan.FromMinutes(5) : TimeSpan.FromSeconds(30));
+        try { response = await http.SendAsync(request, patience.Token); text = await response.Content.ReadAsStringAsync(patience.Token); }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException) { throw new NetworkException($"{Label(network)} did not answer.", noAnswer: true); }
         JsonNode? data = null;
         try { data = text == "" ? null : JsonNode.Parse(text); } catch (JsonException) { }
@@ -111,10 +122,11 @@ public sealed partial class Networks(HttpClient http, Settings settings)
             all.Add(("access_token", token));
             if (network == "facebook") all.Add(("appsecret_proof", Convert.ToHexStringLower(HMACSHA256.HashData(Encoding.UTF8.GetBytes(s.MetaAppSecret), Encoding.UTF8.GetBytes(token)))));
         }
-        var url = (network == "facebook" ? Graph : InstagramGraph) + path;
+        var film = path.EndsWith("/videos");
+        var url = (network != "facebook" ? InstagramGraph : film ? GraphVideo : Graph) + path;
         if (method == HttpMethod.Get) return (await Call(network, method, url, query: [.. all])).Data;
         if (form is not null) foreach (var (k, v) in all) form.Add(new StringContent(v), k);
-        return (await Call(network, method, url, body: (HttpContent?)form ?? Form([.. all]))).Data;
+        return (await Call(network, method, url, body: (HttpContent?)form ?? Form([.. all]), large: film)).Data;
     }
 
     /* ---------- signing in ---------- */
@@ -254,6 +266,16 @@ public sealed partial class Networks(HttpClient http, Settings settings)
         switch (network)
         {
             case "facebook":
+                if (post.Film is not null)
+                {
+                    using var file = await post.Film.Read();
+                    var film = new StreamContent(file);
+                    film.Headers.ContentType = new("video/mp4");
+                    var video = S((await Meta(network, HttpMethod.Post, $"/{place.Id}/videos", token, new MultipartFormDataContent { { film, "source", "post.mp4" } }, ("description", post.Caption)))["id"]);
+                    // The Page lists it under the id of its post, which is another one. It is live even if that cannot be read.
+                    try { return new(S((await Meta(network, HttpMethod.Get, $"/{video}", token, null, ("fields", "post_id")))["post_id"]) is { Length: > 0 } inFeed ? inFeed.Contains('_') ? inFeed : $"{place.Id}_{inFeed}" : video, $"https://www.facebook.com/{video}"); }
+                    catch (NetworkException) { return new(video, $"https://www.facebook.com/{video}"); }
+                }
                 JsonNode sent;
                 if (post.Image is null) sent = await Meta(network, HttpMethod.Post, $"/{place.Id}/feed", token, null, ("message", post.Caption));
                 else
@@ -266,15 +288,17 @@ public sealed partial class Networks(HttpClient http, Settings settings)
                 return new(id, $"https://www.facebook.com/{id}");
 
             case "instagram":
-                var container = S((await Meta(network, HttpMethod.Post, $"/{place.Id}/media", token, null, ("image_url", post.ImageUrl), ("caption", post.Caption)))["id"]);
+                var container = S((await Meta(network, HttpMethod.Post, $"/{place.Id}/media", token, null, post.Film is null ? [("image_url", post.ImageUrl), ("caption", post.Caption)]
+                    : [("media_type", "REELS"), ("video_url", post.Film.Url), ("caption", post.Caption), ("share_to_feed", "true"), ("thumb_offset", $"{post.Film.CoverAtMs ?? 0}")]))["id"]);
                 var status = "";
-                for (var i = 0; i < 10 && status is not ("FINISHED" or "PUBLISHED"); i++)
+                var thing = post.Film is null ? "picture" : "video";
+                for (var i = 0; i < (post.Film is null ? 10 : 30) && status is not ("FINISHED" or "PUBLISHED"); i++)
                 {
-                    if (i > 0) await Task.Delay(s.InstagramPollMs);
+                    if (i > 0) await Task.Delay(s.InstagramPollMs * (post.Film is null ? 1 : 3)); // a video may take up to five minutes
                     status = S((await Meta(network, HttpMethod.Get, $"/{container}", token, null, ("fields", "status_code")))["status_code"]);
-                    if (status is "ERROR" or "EXPIRED") throw new NetworkException("Instagram could not process the picture.");
+                    if (status is "ERROR" or "EXPIRED") throw new NetworkException($"Instagram could not process the {thing}.");
                 }
-                if (status is not ("FINISHED" or "PUBLISHED")) throw new NetworkException("Instagram took too long to process the picture. Try again.");
+                if (status is not ("FINISHED" or "PUBLISHED")) throw new NetworkException($"Instagram took too long to process the {thing}. Try again.");
                 var live = S((await Meta(network, HttpMethod.Post, $"/{place.Id}/media_publish", token, null, ("creation_id", container)))["id"]);
                 try { return new(live, S((await Meta(network, HttpMethod.Get, $"/{live}", token, null, ("fields", "permalink")))["permalink"])); }
                 catch (NetworkException) { return new(live, ""); } // it is live even if its link cannot be read
@@ -285,7 +309,8 @@ public sealed partial class Networks(HttpClient http, Settings settings)
                     ["author"] = place.Id, ["commentary"] = LoneHash().Replace(LinkedInCommands().Replace(post.Caption, @"\$0"), @"\#"), ["visibility"] = "PUBLIC", ["lifecycleState"] = "PUBLISHED", ["isReshareDisabledByAuthor"] = false,
                     ["distribution"] = new JsonObject { ["feedDistribution"] = "MAIN_FEED", ["targetEntities"] = new JsonArray(), ["thirdPartyDistributionChannels"] = new JsonArray() }
                 };
-                if (post.Image is not null)
+                if (post.Film is not null) body["content"] = new JsonObject { ["media"] = new JsonObject { ["id"] = await LinkedInVideo(place.Id, token, post.Film) } };
+                else if (post.Image is not null)
                 {
                     var (start, _) = await Call(network, HttpMethod.Post, $"{LinkedIn}/rest/images", token, JsonContent.Create(new { initializeUploadRequest = new { owner = place.Id } }), [("action", "initializeUpload")], true);
                     var bytes = new ByteArrayContent(post.Image);
@@ -303,6 +328,36 @@ public sealed partial class Networks(HttpClient http, Settings settings)
                 return new(S(made["name"]), S(made["searchUrl"]));
         }
         throw ApiException.NotFound("That network");
+    }
+
+    // LinkedIn says which bytes go to which address, and a post can only use the video once it has been processed.
+    async Task<string> LinkedInVideo(string owner, string token, Film film)
+    {
+        const string network = "linkedin";
+        using var file = await film.Read();
+        var (start, _) = await Call(network, HttpMethod.Post, $"{LinkedIn}/rest/videos", token, JsonContent.Create(new { initializeUploadRequest = new { owner, fileSizeBytes = file.Length, uploadCaptions = false, uploadThumbnail = false } }), [("action", "initializeUpload")], true);
+        var video = S(start["value"]?["video"]);
+        var parts = new List<string>();
+        foreach (var part in Items(start["value"]?["uploadInstructions"]))
+        {
+            if (!long.TryParse(S(part["firstByte"]), out var first) || !long.TryParse(S(part["lastByte"]), out var last) || first < 0 || last < first || last >= file.Length || last - first >= 32 * 1024 * 1024) throw new NetworkException("LinkedIn asked for the video in a way we do not know.");
+            var bytes = new byte[last - first + 1];
+            file.Position = first;
+            await file.ReadExactlyAsync(bytes);
+            var piece = new ByteArrayContent(bytes);
+            piece.Headers.ContentType = new("application/octet-stream");
+            var (_, answer) = await Call(network, HttpMethod.Put, S(part["uploadUrl"]), body: piece, large: true); // the address itself is the permission
+            parts.Add(answer.NonValidated.TryGetValues("ETag", out var tag) ? tag.ToString().Trim('"') : "");
+        }
+        await Call(network, HttpMethod.Post, $"{LinkedIn}/rest/videos", token, JsonContent.Create(new { finalizeUploadRequest = new { video, uploadToken = S(start["value"]?["uploadToken"]), uploadedPartIds = parts } }), [("action", "finalizeUpload")], true);
+        for (var i = 0; i < 60; i++)
+        {
+            if (i > 0) await Task.Delay(s.LinkedInPollMs);
+            var status = S((await Call(network, HttpMethod.Get, $"{LinkedIn}/rest/videos/{Uri.EscapeDataString(video)}", token, linkedIn: true)).Data["status"]);
+            if (status == "AVAILABLE") return video;
+            if (status == "PROCESSING_FAILED") throw new NetworkException("LinkedIn could not process the video.");
+        }
+        throw new NetworkException("LinkedIn took too long to process the video. Try again.");
     }
 
     /* ---------- reading ---------- */

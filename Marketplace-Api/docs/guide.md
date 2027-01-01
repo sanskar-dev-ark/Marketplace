@@ -104,6 +104,14 @@ POST /v1/posts
 - `byHand` (X, YouTube): show `message` and, for X, open `url`. The post is ready there, and the person presses Post.
 - `failed`: show `message`. `POST /v1/posts/{id}/retry` tries only the failed networks. If the message says the post may have gone out, have the person look first.
 
+### A video
+
+1. `POST /v1/videos`, the file being the body: a plain MP4 with H.264 pictures, AAC sound or none, and its index at the front ("fast start"), 3 seconds to 10 minutes, at most 100 MB. The answer has its `id` and a `url` to play it.
+2. Send the post as above with `"videoMediaId"`, and `"coverAtMs"` for the moment that is its cover. `design` is still needed: it is the cover where a network takes no video.
+
+Facebook and LinkedIn get the video, Instagram gets it as a reel. Google Business Profile takes only photos, so it shows the cover. X and YouTube are done by hand.
+A video is kept until 30 days after its post went out; one that no post uses is deleted after two days.
+
 `GET /v1/calendar?from=&to=` gives `posts` made here, `fromNetworks` (what was posted directly on the accounts) and `problems`, if a network did not answer.
 
 ## Designs
@@ -132,12 +140,12 @@ Act on `code`; `message` can be shown to people. Fields without a value are left
 
 | Status | Codes |
 |---|---|
-| 400 | `invalid_request`, `caption_too_long`, `sign_in_expired` |
+| 400 | `invalid_request`, `caption_too_long`, `video_not_supported`, `sign_in_expired` |
 | 401 | `invalid_key`, `invalid_token` (get a new token) |
 | 403 | `not_allowed`, `key_in_browser`, `wrong_address` (the API key is used from a server that is not on its list), `link_expired` |
 | 404 | `not_found`, also for something that belongs to someone else |
-| 409 | `conflict` (also at the limit of 2,000 posts, 1,000 pictures or 50 brand kits per person), `brand_kit_required`, `not_connected`, `profile_incomplete`, `no_profile_url` |
-| 413 | `too_large`: 1 MB, or 8 MB for a picture |
+| 409 | `conflict` (also at the limit of 2,000 posts, 1,000 pictures, 60 videos or 50 brand kits per person), `brand_kit_required`, `not_connected`, `profile_incomplete`, `no_profile_url` |
+| 413 | `too_large`: 1 MB, or 8 MB for a picture, 100 MB for a video |
 | 422 | `ai_failed`: the AI declined; describe it differently |
 | 429 | `too_many_requests` (120 a minute per person, 10 for AI), `ai_limit` (the day's or month's AI is used up) |
 | 502, 503, 504 | `ai_failed`, `network_failed`, `network_off`, `reconnect`, `fetch_failed` |
