@@ -15,11 +15,14 @@
 				</section>
 			</div>
 			<div class="cols">
+				<Suggest style="flex: 1 1 400px" />
 				<section class="card" style="flex: 1.3 1 440px; padding: 14px 20px">
 					<div class="head"><h2>Best posts</h2><span class="soft">Last 30 days</span></div>
 					<a v-for="p in best.slice(0, 4)" :key="p.id" :href="`/results/post?id=${p.id}`" class="line best"><Design :d="p.design" square style="width: 44px; flex: none; border-radius: 8px" /><span class="grow" style="font-weight: 500">{{ p.title }}<small>{{ shortDay(p.day) }}</small></span><span class="bar hidem"><i v-fill="'width'" :style="{ width: (stat(p, 5) / stat(best[0], 5)) * 100 + '%' }" /></span><span style="width: 88px; text-align: right"><b><Num :v="num(stat(p, 5))" /></b><small>interactions</small></span></a>
 					<p v-if="!best.length" class="none">Your best posts show here after you publish.</p>
 				</section>
+			</div>
+			<div class="cols">
 				<section class="card" style="flex: 1 1 400px; padding: 14px 20px">
 					<div class="head"><h2>Interactions by network</h2><a href="/results" class="blue">Insights</a></div>
 					<div v-for="x in byNetwork" :key="x.n" class="line best"><Net :n="x.n" :size="28" /><span style="width: 88px; font-weight: 500">{{ NETWORK[x.n] }}</span><template v-if="x.v"><span class="bar"><i v-fill="'width'" :style="{ width: x.share + '%' }" /></span><span style="width: 66px; text-align: right"><b><Num :v="num(x.v)" /></b><small>{{ Math.round(x.share) }}%</small></span></template><span v-else class="soft">No numbers yet</span></div>
@@ -42,6 +45,7 @@ import Measures from '../parts/Measures.vue'
 import Net from '../parts/Net.vue'
 import Notices from '../parts/Notices.vue'
 import PostRow from '../parts/PostRow.vue'
+import Suggest from '../parts/Suggest.vue'
 import Web from '../parts/Web.vue'
 const brand = computed(() => brandOf())
 const m = ref(5)

@@ -16,7 +16,7 @@
 						<button v-if="!k.isNew.value && s.id !== db.cur" type="button" class="btn" @click="useBrand(s.id)">Switch to this brand</button>
 						<a href="/accounts" class="btn"><Icon name="accounts" :size="16" />Accounts</a>
 						<button v-if="k.isNew.value" type="button" class="btn quiet end" @click="k.pick(db.cur)">Cancel</button>
-						<button v-else-if="!Object.values(k.lock.value).some(Boolean)" type="button" class="btn quiet end bad" @click="k.remove">Delete</button>
+						<button v-else-if="!Object.values(k.lock.value).some(Boolean)" type="button" class="btn quiet end bad icon" aria-label="Delete brand" title="Delete brand" @click="k.remove"><Icon name="trash" :size="17" /></button>
 					</div>
 				</div>
 			</main>

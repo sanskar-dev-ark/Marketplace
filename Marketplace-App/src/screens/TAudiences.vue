@@ -1,9 +1,9 @@
 <template>
 	<Phone title="Audiences">
 		<template #top><button type="button" class="btn main icon" aria-label="New audience" @click="box = {}"><Icon name="plus" :size="22" bold /></button></template>
-		<template #hero><p style="margin: 0; font: 700 28px/1.15 var(--display); letter-spacing: -.03em">Tell the AI who it is designing for</p></template>
+		
 		<LibState><TransitionGroup tag="div" name="go" class="rows"><AudCard v-for="(a, i) in lib.audiences" :key="a.id" :a="a" :tone="i" phone :hint="!i" @edit="box = a" /></TransitionGroup>
-			<button type="button" class="new" @click="box = {}"><Icon name="plus" :size="20" bold />New audience</button><p v-if="lib.audiences.length" class="soft tip">Swipe right to design for them, left to delete.</p></LibState>
+			<button type="button" class="new" @click="box = {}"><Icon name="plus" :size="20" bold />New audience</button><Tip v-if="lib.audiences.length" id="audiences">Swipe right to design for them, left to delete.</Tip></LibState>
 		<Transition name="rise"><AudBox v-if="box" :of="box" @close="box = null" /></Transition>
 	</Phone>
 </template>

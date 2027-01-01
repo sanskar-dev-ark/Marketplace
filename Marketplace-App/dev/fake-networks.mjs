@@ -14,6 +14,8 @@ const field = (raw, name) => {
 	const part = new RegExp(`name="?${name}"?\\r\\n(?:[^\\r\\n]+\\r\\n)*\\r\\n([\\s\\S]*?)\\r\\n--`).exec(raw)
 	return part ? part[1] : (new URLSearchParams(raw).get(name) ?? '')
 }
+/** The parts LinkedIn wants a video in: 4 MB each. */
+const cut = (size) => Array.from({ length: Math.ceil(size / 4194304) }, (_, i) => ({ uploadUrl: 'https://upload.demo/video', firstByte: i * 4194304, lastByte: Math.min(size, (i + 1) * 4194304) - 1 }))
 const publish = (place, text) => { const id = `demo-post-${++count}`; posted.push({ place, id, text, at: new Date() }); return id }
 
 const html = (text) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
@@ -81,6 +83,10 @@ createServer(async (request, response) => {
 		if (path.endsWith('/media')) return json({ data: on('instagram').map((p) => ({ id: p.id, caption: p.text, media_type: 'IMAGE', permalink: 'https://www.instagram.com/', timestamp: p.at.toISOString(), like_count: 20, comments_count: 1 })) })
 		return json({ status_code: 'FINISHED', permalink: 'https://www.instagram.com/' })
 	}
+	if (/^\/graph-video\.facebook\.com\/.*\/videos$/.test(path)) return raw.length > 50_000 ? json({ id: publish(place, field(raw, 'description')) }) : json({ error: { message: 'There is no video in this post.' } })
+	if (path === '/api.linkedin.com/rest/videos') return json(query.get('action') === 'initializeUpload' ? { value: { video: 'urn:li:video:demo', uploadToken: '', uploadInstructions: cut(JSON.parse(raw).initializeUploadRequest.fileSizeBytes) } } : {})
+	if (path.startsWith('/api.linkedin.com/rest/videos/')) return json({ status: 'AVAILABLE' })
+	if (path === '/upload.demo/video') return response.writeHead(200, { ETag: '"part"' }).end()
 	if (path === '/api.linkedin.com/rest/images') return json({ value: { uploadUrl: 'https://upload.demo/picture', image: 'urn:li:image:demo' } })
 	if (path === '/upload.demo/picture') return json({})
 	if (path === '/api.linkedin.com/rest/posts' && posting) return response.writeHead(201, { 'x-restli-id': publish('linkedin', JSON.parse(raw).commentary) }).end()

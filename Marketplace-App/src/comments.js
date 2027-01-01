@@ -2,7 +2,7 @@
 import { say } from './actions'
 import { brandOf, postById } from './store'
 
-export const NOTE = 'Sample comments. Replies are kept here and are not sent to a network.'
+export const NOTE = 'These are sample comments. Replies are kept here and are not sent to a network.'
 export const LISTS = [['new', 'New'], ['ans', 'Answered'], ['hid', 'Hidden']]
 export const about = (c) => postById(c.post)?.title ?? (c.net === 'g' ? 'Google review' : 'A post')
 export function answer(c) {

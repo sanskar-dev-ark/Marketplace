@@ -12,6 +12,8 @@ import { router } from './router'
 import { start } from './store'
 import { startSync } from './sync'
 import Num from './parts/Num.vue'
+import SampleNote from './parts/SampleNote.vue'
+import Tip from './parts/Tip.vue'
 
 // The app was updated while this page was open, so its old files are gone: load the new ones, once.
 addEventListener('vite:preloadError', (event) => {
@@ -24,6 +26,6 @@ addEventListener('vite:preloadError', (event) => {
 start().then(() => {
 	settle()
 	guard()
-	createApp(App).use(router).component('Num', Num).directive('fill', vFill).directive('seen', vSeen).directive('pull', vPull).mount('#app')
+	createApp(App).use(router).component('Num', Num).component('SampleNote', SampleNote).component('Tip', Tip).directive('fill', vFill).directive('seen', vSeen).directive('pull', vPull).mount('#app')
 	startSync()
 })

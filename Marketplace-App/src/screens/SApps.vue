@@ -17,7 +17,6 @@ import AppCard from '../parts/AppCard.vue'
 import Bar from '../parts/Bar.vue'
 import BrandMark from '../parts/BrandMark.vue'
 import Icon from '../parts/Icon.vue'
-import SampleNote from '../parts/SampleNote.vue'
 import Web from '../parts/Web.vue'
 const add = ref(false), sel = ref(useRoute().query.id ?? adm.apps[0]?.id ?? '')
 const open = computed(() => appOf(sel.value))

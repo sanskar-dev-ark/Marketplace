@@ -1,4 +1,4 @@
-// Writes a video, reel or story from a description: which scenes there are, what each one says, and how long it stays.
+// Writes a video from a description: which scenes there are, what each one says, and how long it stays.
 // Only what the person wrote is told as a fact; the other lines are ones that are always true, such as "Tell a friend".
 import { fromTemplate, ink } from './design'
 import { brandOf, newId } from './store'
@@ -14,39 +14,49 @@ export const kindOf = (text) => [[/hiring|join our team|\bjobs?\b|vacanc|apprent
 /** Other lines for a scene, for "Write it for me". */
 export const linesFor = (text, role) => { const l = LINES[kindOf(text)]; return role === 'end' ? l.end : role === 'hook' ? l.hook : [...l.more, ...l.hook] }
 
-const LONG = { reel: 15, story: 10, video: 20 }
-const EACH = { reel: 3, story: 3.5, video: 4 }
+/** The shapes a video can have: name, width, height, and where it fits. */
+export const FRAMES = { '9:16': ['Upright', 720, 1280, 'Reels, Shorts, stories'], '1:1': ['Square', 1080, 1080, 'Feeds'], '16:9': ['Wide', 1280, 720, 'YouTube, websites'] }
+/** How long a video can be, in seconds. */
+export const LEAST = 5, MOST = 90
+/** Shares `total` seconds out in halves of a second, as `sizes` asks. Nothing is shorter than one second. */
+export function share(total, sizes) {
+	const halves = Math.max(sizes.length * 2, Math.round(total * 2)), sum = sizes.reduce((a, b) => a + b, 0)
+	const out = sizes.map((x) => Math.max(2, Math.floor(x / sum * halves)))
+	let left = halves - out.reduce((a, b) => a + b, 0)
+	const order = sizes.map((x, i) => [i, x / sum * halves - out[i]]).sort((a, b) => b[1] - a[1]).map(([i]) => i)
+	for (let k = 0; left > 0; k++, left--) out[order[k % order.length]]++
+	while (left < 0) { const i = out.indexOf(Math.max(...out)); out[i]--; left++ }
+	return out.map((x) => x / 2)
+}
+/** Lines for the scenes of a longer video. They are true for every business. */
+const REST = ['Save this for later', 'Any questions? Just ask', 'Send this to a friend', 'Follow us for more', 'We would love to see you']
 const LAYOUTS = [['classic', 'stack', 'band'], ['band', 'classic', 'stack'], ['stack', 'band', 'classic'], ['classic', 'band', 'stack']]
 
 /** The design of a clip. `o.film`: it lies over a film or picture of the person's own. */
 export const clipDesign = (o) => ({ ...fromTemplate('buns'), art: '', tpl: '', sc: true, sub: '', al: 'o', ra: '9:16', ...o, base: [o.bg, o.tx, o.ac] })
-export const raOf = (type) => (type === 'video' ? '16:9' : '9:16')
-/** Every second clip has the two colours the other way round. */
-export const recolour = (clips, [bg, tx, ac]) => clips.filter((c) => !c.d.film).forEach((c, i) => Object.assign(c.d, i % 2 ? { bg: ac, tx: ink(ac), ac: ink(ac) === ink(bg) ? ink(ac) : bg } : { bg, tx, ac }))
 
-/** `many` different films. `o`: type, len, photos, style, name, text. `at.words(text)` finds the words, `at.colors(i)` and `at.font(i)` the look. */
+/** `many` different films. `o`: ra, len, photos, style, name, text. `at.words(text)` finds the words, `at.colors(i)` and `at.font(i)` the look. */
 export function filmsFor(o, many, seed, at) {
 	const text = o.text.trim(), { h, sub, pic, when, more } = at.words(text)
 	const lines = LINES[kindOf(text)]
-	const wide = o.type === 'video'
-	const room = (o.len || LONG[o.type]) - (wide ? 3 : 0) // the opening and closing screens of a longer video
+	const room = o.len, each = Math.max(3, Math.min(5.5, 2.5 + room / 20)) // the scenes of a longer video stay longer
 	return Array.from({ length: many }, (_, i) => {
 		const v = i + seed
 		const told = text ? [...(when ? [{ role: 'when', h: when, sub: h }] : []), ...more.map((x) => ({ role: 'more', h: x }))] : []
 		const title = { role: 'title', h: text ? h : 'New this week' }
-		const all = [...(v % 2 ? [{ role: 'hook', h: lines.hook[(v >> 1) % lines.hook.length] }] : []), title, ...told, ...lines.more.map((_, k) => ({ role: 'extra', h: lines.more[(k + v) % lines.more.length] }))]
-		const count = Math.min(all.length + 1, Math.max(3, Math.round(room / EACH[o.type])))
+		const all = [...(v % 2 ? [{ role: 'hook', h: lines.hook[(v >> 1) % lines.hook.length] }] : []), title, ...told, ...[...lines.more.map((_, k) => lines.more[(k + v) % lines.more.length]), ...REST.filter((x) => !lines.more.includes(x))].map((h) => ({ role: 'extra', h }))]
+		const count = Math.min(all.length + 1, Math.max(room < 8 ? 2 : 3, Math.round(room / each)))
 		const scenes = all.slice(0, count - 1)
 		// What did not get a scene of its own is told under the headline.
 		if (text && sub && !scenes.some((x) => x.role === 'when' || (x.role === 'more' && x.h.startsWith(sub)))) title.sub = sub
 		scenes.push({ role: 'end', h: lines.end[v % lines.end.length], sub: brandOf().phone || brandOf().name })
-		const plan = LAYOUTS[v % 4]
+		const plan = LAYOUTS[v % 4], lens = share(room, scenes.map(() => 1))
 		const clips = scenes.map((x, k) => {
 			const photo = o.photos.length && x.role !== 'end' && (o.photos.length > 1 || k % 2 === 0)
 			const own = at.words(x.h).pic
 			const [bg, tx, ac] = at.colors(v), last = x.role === 'end'
-			return { id: newId(), role: x.role, len: Math.max(2, Math.floor(room / count) + (k < room % count ? 1 : 0)), long: 0, d: clipDesign({ h: x.h, sub: x.sub ?? '', ...(k % 2 ? { bg: ac, tx: ink(ac), ac: ink(ac) === ink(bg) ? ink(ac) : bg } : { bg, tx, ac }), ft: at.font(v), ra: raOf(o.type), nm: o.name, end: last, pic: photo ? 'photo' : o.style === 'minimal' ? 'none' : own !== 'shape' ? own : x.role === 'title' ? pic : 'shape', ph: photo ? o.photos[(k + v) % o.photos.length] : '', ly: photo ? 'full' : last || o.style === 'minimal' ? 'stack' : plan[k % 3] }) }
+			return { id: newId(), role: x.role, len: lens[k], long: 0, d: clipDesign({ h: x.h, sub: x.sub ?? '', ...(k % 2 ? { bg: ac, tx: ink(ac), ac: ink(ac) === ink(bg) ? ink(ac) : bg } : { bg, tx, ac }), ft: at.font(v), ra: o.ra, nm: o.name, end: last, pic: photo ? 'photo' : own !== 'shape' ? own : x.role === 'title' ? pic : 'shape', ph: photo ? o.photos[(k + v) % o.photos.length] : '', ly: photo ? 'full' : last || o.style === 'minimal' ? 'stack' : plan[k % 3] }) }
 		})
-		return { v: 2, type: o.type, about: text, caption: at.caption, safe: true, intro: wide, outro: wide, clips, sel: clips[0].id, cover: clips[scenes.indexOf(title)].id, sample: false }
+		return { v: 3, ra: o.ra, music: null, about: text, caption: at.caption, safe: true, intro: false, outro: false, clips, sel: clips[0].id, cover: clips[scenes.indexOf(title)].id, sample: false }
 	})
 }

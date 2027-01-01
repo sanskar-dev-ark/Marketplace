@@ -2,7 +2,7 @@
 	<form class="plan" @submit.prevent="save">
 		<div class="two"><div><label class="label" :for="id + 'n'">Name</label><input :id="id + 'n'" v-model="f.n" class="field" maxlength="20"></div><div><label class="label" :for="id + 'p'">Price a month, ₹</label><input :id="id + 'p'" v-model="f.price" class="field" type="number" inputmode="numeric" min="0" max="1000000"></div></div>
 		<div v-for="(x, k) in LIMITS" :key="k" class="row"><span class="ic" :class="x.tone"><Icon :name="x.icon" :size="19" /></span><label class="grow" :for="id + k">{{ NAME[k] }}</label><input :id="id + k" v-model="f[k]" class="field" type="number" inputmode="numeric" min="0" max="1000000" placeholder="No limit"></div>
-		<p class="soft" style="margin: 0; font-size: 14px">Leave a number empty for no limit. {{ count ? `${count} user${count === 1 ? ' is' : 's are'} on this plan and feel${count === 1 ? 's' : ''} the change at once.` : 'Nobody is on this plan yet.' }}</p>
+		<p v-if="dirty && count" class="soft" style="margin: 0; font-size: 14px">{{ count ? `${count} user${count === 1 ? ' is' : 's are'} on this plan and feel${count === 1 ? 's' : ''} the change at once.` : 'Nobody is on this plan yet.' }}</p>
 		<p v-if="error" role="alert" class="bad" style="margin: 0">{{ error }}</p>
 		<div class="acts"><button class="btn main grow" :disabled="!dirty">Save plan</button><button v-if="!count && adm.plans.length > 1 && adm.company.plan !== p.id" type="button" class="btn quiet" style="color: #B4122E" @click="drop">Delete</button></div>
 	</form>

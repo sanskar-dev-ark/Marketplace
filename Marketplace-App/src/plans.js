@@ -66,3 +66,5 @@ export async function choose(p) {
 	adm.log = [{ t: `${db.me.name} moved to the ${p.n} plan`, at: Date.now() }, ...adm.log].slice(0, 30)
 	say(`You are on ${p.n} now`, { label: 'Undo', go: () => { me.value.plan = was; adm.log = logged } })
 }
+/** The month's posts are running out: only then the plan is mentioned where a post is sent. */
+export const few = computed(() => meter('posts').p >= 80)

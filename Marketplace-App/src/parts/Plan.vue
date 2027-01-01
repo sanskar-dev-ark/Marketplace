@@ -5,12 +5,12 @@
 			<div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 10px"><div><label class="label" for="pd">Day</label><input id="pd" v-model="plan.day" class="field" type="date" :min="today" :max="addDays(today, 364)" required></div><div><label class="label" for="pt">Time</label><input id="pt" v-model="plan.time" class="field" type="time" required></div></div>
 			<div><div class="label">Post to</div><div role="group" aria-label="Post to" class="chips"><button v-for="x in rows" :key="x.id" type="button" class="to" :aria-pressed="plan.to.includes(x.id)" @click="plan.to = plan.to.includes(x.id) ? plan.to.filter((id) => id !== x.id) : [...plan.to, x.id]"><Net :n="x.n" :size="22" /><span>{{ x.name }}</span><Icon v-if="plan.to.includes(x.id)" name="check" :size="15" bold /></button><a v-if="!rows.length" href="/accounts" class="btn" @click="shut">Connect an account</a></div></div>
 			<div v-if="wrong" role="status" class="soft">{{ wrong }}<template v-if="isAccount(wrong)">. <a href="/accounts" class="blue" @click="shut">Open accounts</a></template></div>
-			<button type="button" class="btn main" style="min-height: 46px" :disabled="!!wrong || !!plan.busy" @click="sendDraft('schedule')"><Icon name="clock" :size="17" />{{ plan.busy === 'schedule' ? 'Scheduling…' : 'Schedule' }}</button>
+			<button type="button" class="btn main" :disabled="!!wrong || !!plan.busy" @click="sendDraft('schedule')"><Icon name="clock" :size="17" />{{ plan.busy === 'schedule' ? 'Scheduling…' : 'Schedule' }}</button>
 			<div style="display: flex; gap: 8px"><button type="button" class="btn grow" @click="editFirst">Edit first</button><button type="button" class="btn grow" :disabled="!!planWrong('now') || !!plan.busy" @click="sendDraft('now')">{{ plan.busy === 'now' ? 'Sending…' : 'Post now' }}</button></div>
 			<button v-if="plan.from" type="button" class="btn quiet" @click="plan.id = ''">Choose another draft</button>
 		</template>
 		<template v-else>
-			<button type="button" class="btn main" style="min-height: 46px" @click="newOn"><Icon name="plus" />New post</button>
+			<button type="button" class="btn main" @click="newOn"><Icon name="plus" />New post</button>
 			<div><div class="label">Or schedule a draft</div><button v-for="x in drafts" :key="x.id" type="button" class="one" @click="planDraft(x, plan.from)"><Design :d="x.design" square style="width: 52px; flex: none; border-radius: 8px" /><span class="grow"><b>{{ x.title }}</b><span class="soft" style="display: block">{{ noteOf(x) }}</span></span><Icon name="next" class="soft" /></button></div>
 		</template>
 	</Box>

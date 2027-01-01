@@ -2,24 +2,24 @@
 import { computed, reactive, watch } from 'vue'
 import { oops, say } from './actions'
 import { designOf, library } from './admin'
-import { brandColors, fromTemplate, ink, template } from './design'
+import { brandColors, fromTemplate, ink } from './design'
 import { readPicture } from './images'
 import { shelf, useTemplate } from './library'
 import { go } from './router'
-import { filmsFor } from './script'
+import { FRAMES, filmsFor } from './script'
 import { countAi, room } from './plans'
 import { brandOf, copy, newPost } from './store'
 
 export const SIZES = [['auto', 'Auto', 1080, 1080, []], ['1:1', 'Square', 1080, 1080, ['ig', 'fb', 'li']], ['4:5', 'Portrait', 1080, 1350, ['ig', 'fb']], ['3:4', 'Tall', 1080, 1440, ['ig']], ['9:16', 'Story, reel', 1080, 1920, ['ig', 'fb']], ['16:9', 'Wide', 1920, 1080, ['li', 'fb']], ['1.91:1', 'Link post', 1200, 628, ['li', 'fb']], ['4:3', 'Google', 1200, 900, ['g']]]
-export const STYLES = { auto: 'Any style', elegant: 'Elegant', bold: 'Bold', playful: 'Playful', minimal: 'Minimal' }
 export const PALETTES = [['Plum', '#4A0D2B', '#FFFFFF', '#FF9EC0'], ['Pink', '#FFCFDF', '#4A0A2B', '#A5134F'], ['Forest', '#0B3B2B', '#FFFFFF', '#A6F2CF'], ['Lilac', '#CFC0FF', '#34117A', '#8A0F5C'], ['Brand'], ['Teal', '#0B7F78', '#FFFFFF', '#D5FFF5'], ['Violet', '#5A1FD1', '#FFFFFF', '#E5D8FF'], ['Red', '#C81E2F', '#FFFFFF', '#FFE3E6'], ['Mint', '#BDF2D5', '#083D2D', '#0B6B43'], ['Rose', '#F6D5D3', '#4A1525', '#A81D3A'], ['Grey', '#E3E5EA', '#101114', '#A5134F'], ['Black', '#101114', '#FFFFFF', '#2BEA8F']]
 export const IDEAS = [['New event', 'An open mic night this Friday from 7, with a big headline'], ['Special offer', 'Bring a friend for free all week'], ['Holiday hours', 'Our New Year opening hours, easy to read'], ['We are hiring', 'We are hiring. Join our team']]
 export const FILM_IDEAS = [['New event', 'Open mic night this Friday from 7. Bring a song or a poem. Everyone is welcome'], ['Special offer', 'Bring a friend for free all week. Come to any class'], ['Behind the scenes', 'Behind the scenes. See how we get ready'], ['We are hiring', 'We are hiring. Join our team. Send us a message']]
 /** What each kind of post is called: one, and more. */
-export const KIND = { pic: ['design', 'designs'], video: ['video', 'videos'], reel: ['reel', 'reels'], story: ['story', 'stories'] }
-export const LENGTHS = [[0, 'Auto'], [10, '10 s'], [15, '15 s'], [30, '30 s']]
+export const KIND = { pic: ['design', 'designs'], video: ['video', 'videos'] }
+export const LENGTHS = [[10, '10 s'], [15, '15 s'], [30, '30 s'], [60, '60 s']]
 export const GROUPS = [['all', 'All'], ['new', 'Events'], ['offer', 'Offers'], ['hours', 'Hours'], ['team', 'Community']]
-const FONT = { elegant: 'serif', bold: 'bold', playful: 'hand', minimal: 'modern' }
+/** How many designs are made at a time. */
+export const MANY = 4
 
 /** The headline, second line and picture that a description asks for. */
 export function wordsOf(text) {
@@ -40,39 +40,36 @@ export function wordsOf(text) {
 	return { h: up(h), sub: up((time || rest).slice(0, 34)), pic, when: up(time), more: more.filter(Boolean).map((x) => up(x.length > 48 ? x.slice(0, 48).replace(/\s+\S*$/, '') : x)) }
 }
 
-export const s = reactive({ text: '', type: 'pic', len: 0, size: 'auto', cw: '1080', ch: '1080', style: 'auto', color: -1, own: ['#0B7F78', '#FFFFFF', '#D5FFF5'], many: 4, photos: [], name: true, open: '', busy: false, made: null, seed: 0, error: '', listening: false, group: 'all', picked: [] })
-export const palette = (i) => { if (PALETTES[i]?.[0] !== 'Brand') return PALETTES[i]?.slice(1) ?? s.own; const { bg, tx, ac } = brandColors(brandOf()); return [bg, tx, ac] }
+export const s = reactive({ text: '', type: 'pic', len: 15, ra: '9:16', size: 'auto', cw: '1080', ch: '1080', photos: [], name: true, open: '', busy: false, made: null, seed: 0, error: '', listening: false, group: 'all', all: false, taking: '' })
+export const palette = (i) => { if (PALETTES[i][0] !== 'Brand') return PALETTES[i].slice(1); const { bg, tx, ac } = brandColors(brandOf()); return [bg, tx, ac] }
+/** The brand's own colours in four ways: on the main one, the accent, the dark one, and white. Each is [back, words, accent]. */
+export const looks = () => {
+	const [main, accent, dark] = brandOf().c, on = (x, back) => (ink(x) === ink(back) ? ink(back) : x)
+	return [[main, ink(main), on(accent, main)], [accent, ink(accent), on(main, accent)], [dark, ink(dark), on(accent, dark)], ['#FFFFFF', on(dark, '#FFFFFF'), on(main, '#FFFFFF')]]
+}
 const px = (x) => Math.max(200, Math.min(4000, parseInt(x) || 1080))
-export const dims = computed(() => { if (s.type !== 'pic') return s.type === 'video' ? [1280, 720] : [720, 1280]; const z = SIZES.find((x) => x[0] === s.size); return z ? [z[2], z[3]] : [px(s.cw), px(s.ch)] })
-export const labels = computed(() => ({
-	size: s.size === 'auto' ? 'Auto size' : s.size === 'own' ? dims.value.join(' × ') : `${SIZES.find((x) => x[0] === s.size)[1]} ${s.size}`, style: STYLES[s.style],
-	color: s.color === -1 ? 'Any colours' : PALETTES[s.color]?.[0] ?? 'Your colours', many: `${s.many} ${KIND[s.type][+(s.many > 1)]}`, len: s.len ? `${s.len} seconds` : 'Any length'
-}))
+export const dims = computed(() => { if (s.type !== 'pic') return FRAMES[s.ra].slice(1, 3); const z = SIZES.find((x) => x[0] === s.size); return z ? [z[2], z[3]] : [px(s.cw), px(s.ch)] })
+export const labels = computed(() => ({ size: s.size === 'auto' ? 'Auto' : s.size === 'own' ? dims.value.join(' × ') : s.size, len: `${s.len} s`, ra: FRAMES[s.ra][0] }))
 
-/** Several different designs for a description. `o` holds the choices: photos, colours, style. */
-export function designsFor(text, many, seed = 0, o = { photos: [], color: -1, style: 'auto', name: true }) {
-	const { h, sub, pic } = wordsOf(text)
-	const [w, hh] = o === s ? dims.value : [1080, 1080]
+/** Several different designs for a description, in the brand's own colours and font. A new `seed` puts the colours on other layouts. */
+function designsFor(text, many, seed) {
+	const { h, sub, pic } = wordsOf(text), [w, hh] = dims.value, colors = looks()
 	return Array.from({ length: many }, (_, i) => {
-		const j = i + seed
-		const photo = o.photos.length ? o.photos[j % o.photos.length] : ''
-		const [bg, tx, ac] = o.color === -1 ? palette([0, 1, 2, 3, 5, 6, 8, 9][(j + seed) % 8]) : palette(o.color)
-		// With one palette, every second design swaps the background and the accent.
-		const swap = o.color !== -1 && j % 2
-		const ly = (photo ? ['full', 'classic', 'band', 'side'] : ['classic', 'stack', 'band', 'side'])[j % 4]
-		const colors = swap ? [tx, bg, bg] : [bg, tx, ac]
-		return { ...fromTemplate('buns'), art: '', tpl: '', base: colors, h: text.trim() ? h : 'New this week', sub: text.trim() ? sub : '', bg: colors[0], tx: colors[1], ac: colors[2], ft: FONT[o.style] ?? ['serif', 'bold', 'modern', 'hand'][j % 4], al: ly === 'stack' ? 'm' : 'l', pic: photo ? 'photo' : o.style === 'minimal' ? 'none' : pic, ph: photo, ly, ra: `${w}:${hh}`, nm: o.name }
+		const photo = s.photos.length ? s.photos[(i + seed) % s.photos.length] : ''
+		const [bg, tx, ac] = colors[(i + seed) % 4]
+		const ly = (photo ? ['full', 'classic', 'band', 'side'] : ['classic', 'stack', 'band', 'side'])[i % 4]
+		return { ...fromTemplate('buns'), art: '', tpl: '', base: [bg, tx, ac], h: text.trim() ? h : 'New this week', sub: text.trim() ? sub : '', bg, tx, ac, ft: brandOf().f, al: ly === 'stack' ? 'm' : 'l', pic: photo ? 'photo' : pic, ph: photo, ly, ra: `${w}:${hh}`, nm: s.name }
 	})
 }
-/** Several different videos, reels or stories for a description. */
-export const ideas = (o, many, seed = 0) => filmsFor({ len: 0, photos: [], style: 'auto', color: -1, name: true, ...o }, many, seed, { words: wordsOf, caption: o.text.trim() ? captionFor(o.text) : '', font: (i) => FONT[o.style] ?? ['serif', 'bold', 'modern', 'hand'][i % 4], colors: (i) => { const mix = (o.color ?? -1) === -1; const [bg, tx, ac] = palette(mix ? [0, 5, 2, 3, 6, 8, 7, 9][i % 8] : o.color); return !mix && i % 2 ? [ac, ink(ac), bg] : [bg, tx, ac] } })
+/** Several different videos for a description. */
+export const ideas = (o, many, seed = 0) => { const colors = looks(); return filmsFor({ photos: [], name: true, ...o }, many, seed, { words: wordsOf, caption: o.text.trim() ? captionFor(o.text) : '', font: () => brandOf().f, colors: (i) => { const [bg, tx, ac] = colors[(i + seed) % 4]; return i % 2 ? [ac, ink(ac), bg] : [bg, tx, ac] } }) } // every second film opens with a question, so its headline is the scene with the colours turned round
 export async function make(more = false) {
 	if (!s.text.trim() && !s.photos.length) { s.error = `Describe your ${s.type === 'pic' ? 'post' : KIND[s.type][0]} or add a photo first`; s.open = ''; return }
 	if (s.busy || !(await room('ai'))) return
 	countAi()
 	Object.assign(s, { busy: true, made: null, open: '', error: '', seed: more ? s.seed + 1 : 0 })
 	const type = s.type
-	const made = type === 'pic' ? designsFor(s.text, s.many, s.seed, s) : ideas(s, s.many, s.seed)
+	const made = type === 'pic' ? designsFor(s.text, MANY, s.seed) : ideas(s, MANY, s.seed)
 	setTimeout(() => { s.busy = false; if (s.type === type) s.made = made; else kept[type] = made }, 700)
 }
 // Each kind of post keeps what was made for it.
@@ -93,19 +90,13 @@ export function open(design) {
 /** The admin's published templates first, then the ones that are built into the app. */
 const stock = computed(() => [...shelf.items, ...library.value])
 export const shown = computed(() => stock.value.filter((t) => s.group === 'all' || t.group === s.group || t.type === s.group))
-/** The usual kinds, and the admin's own ones that are none of them. */
-export const groups = computed(() => [...GROUPS, ...[...new Set(shelf.items.filter((t) => !t.group && t.type).map((t) => t.type))].slice(0, 12).map((x) => [x, x])])
-export const pick = (key) => { s.picked = s.picked.includes(key) ? s.picked.filter((k) => k !== key) : [...s.picked, key].slice(-3) }
-/** One template as it is, or two or three as one: the first one's words, the second one's colours, and the last one's picture. */
-export async function usePicked() {
-	const chosen = stock.value.filter((t) => s.picked.includes(t.id)).sort((a, b) => s.picked.indexOf(a.id) - s.picked.indexOf(b.id))
-	if (!chosen.length) return
-	let all
-	try { all = await Promise.all(chosen.map((t) => (t.d?.kit ? useTemplate(t) : copy(designOf(t))))) } catch (error) { return oops(error) }
-	s.picked = []
-	if (all.length > 1) { const { bg, tx, ac } = all[1]; const { can, kit, ...one } = all[0]; void can; void kit; if (one.tpl === 'kit') one.tpl = ''; all[0] = { ...one, art: '', ft: one.ft || template(one.tpl)?.ft || 'serif', bg, tx, ac, al: 'l', pic: all.toReversed().map((x) => x.pic).find((x) => x !== 'shape') ?? 'shape', ly: all.length > 2 ? 'band' : 'classic' } }
-	newPost(all[0])
-	go('/post')
+/** The kinds there is a template for: the usual ones, then the admin's own. */
+export const groups = computed(() => [...GROUPS, ...[...new Set(shelf.items.filter((t) => !t.group && t.type).map((t) => t.type))].slice(0, 12).map((x) => [x, x])].filter(([k]) => k === 'all' || stock.value.some((t) => t.group === k || t.type === k)))
+/** Opens a template in the editor. */
+export async function useOne(t) {
+	if (s.taking) return
+	s.taking = t.id
+	try { newPost(t.d?.kit ? await useTemplate(t) : copy(designOf(t))); go('/post') } catch (error) { oops(error) } finally { s.taking = '' }
 }
 
 let ear

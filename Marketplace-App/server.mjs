@@ -46,21 +46,22 @@ async function findKey() {
 }
 
 // What the page may reach through this server. Owner, token and user-details addresses are never passed on.
-const PASSED = /^\/(v1\/(admin\/)?(audiences|templates|brand-kits|media|designs|posts|connections|calendar|profile|ai|generate|refine|picture)(\/[\w-]+)*|media\/\d+\.jpg|previews\/\d+\/\d+\.jpg|oauth\/\w+\/callback)$/
+const PASSED = /^\/(v1\/(admin\/)?(audiences|templates|brand-kits|media|designs|posts|videos|connections|calendar|profile|ai|generate|refine|picture)(\/[\w-]+)*|media\/\d+\.(jpg|mp4)|previews\/\d+\/\d+\.jpg|oauth\/\w+\/callback)$/
 const SIGN_IN = /^\/standin(\/(www\.facebook\.com|www\.instagram\.com|www\.linkedin\.com|accounts\.google\.com)\/[\w./-]*)$/
 async function pass(request, response, target) {
 	const parts = []
 	let size = 0
-	for await (const part of request) { if ((size += part.length) > 12_000_000) return response.writeHead(413).end(); parts.push(part) }
+	for await (const part of request) { if ((size += part.length) > (request.url === '/v1/videos' ? 105_000_000 : 12_000_000)) return response.writeHead(413).end(); parts.push(part) }
 	let body = Buffer.concat(parts)
 	const starting = request.url.endsWith('/start')
 	if (starting) body = Buffer.from(body.toString().replaceAll(ORIGIN, LOCAL))
 	const headers = {}
-	for (const name of ['authorization', 'content-type', 'accept']) if (request.headers[name]) headers[name] = request.headers[name]
+	for (const name of ['authorization', 'content-type', 'accept', 'range']) if (request.headers[name]) headers[name] = request.headers[name]
 	if (request.headers.origin) headers.origin = LOCAL
 	const answer = await fetch(target, { method: request.method, headers, body: body.length ? body : undefined, redirect: 'manual' })
 	const back = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' }
 	if (answer.headers.get('content-type')) back['Content-Type'] = answer.headers.get('content-type')
+	for (const name of ['content-range', 'accept-ranges']) if (answer.headers.get(name)) back[name] = answer.headers.get(name)
 	const next = answer.headers.get('location')
 	if (next) back.Location = next.replace(LOCAL, ORIGIN)
 	let data = Buffer.from(await answer.arrayBuffer())
@@ -71,7 +72,7 @@ async function pass(request, response, target) {
 const server = createServer(async (request, response) => {
 	const send = (status, type, body) => response.writeHead(status, {
 		'Content-Type': TYPES[type], 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
-		'Content-Security-Policy': `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https: ${API}; media-src 'self' blob:; connect-src 'self' ${API}; form-action 'none'; base-uri 'none'; frame-ancestors 'none'`
+		'Content-Security-Policy': `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https: ${API}; media-src 'self' blob: ${API}; connect-src 'self' ${API}; form-action 'none'; base-uri 'none'; frame-ancestors 'none'`
 	}).end(body)
 	// Another website must not be able to reach this under a name of its own, or ask for a token.
 	if (request.headers.host === `localhost:${PORT}` && HOST !== 'localhost' && request.method === 'GET') return response.writeHead(302, { Location: ORIGIN + request.url }).end()

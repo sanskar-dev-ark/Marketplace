@@ -4,13 +4,23 @@ import { all, user } from './api'
 import { NETWORKS, sending } from './accounts'
 import { draw } from './design'
 import { toAddress, toBlob, toJpeg } from './images'
-import { blankBrand, brandOf, dateOf, db, isoDay, newId } from './store'
+import { links } from './clips'
+import { blankBrand, brandOf, dateOf, db, isoDay, newId, readFile } from './store'
 
 export const sync = reactive({ ready: false, message: '' })
 const api = (n) => NETWORKS[n][0]
 const short = (name) => Object.keys(NETWORKS).find((k) => NETWORKS[k][0] === name)
 const time = (date) => date.toTimeString().slice(0, 5)
 
+/** Sends the video of a post, once. */
+async function sendVideo(video) {
+	if (video.media) return
+	const file = await readFile(video.id).catch(() => null)
+	if (!file) throw new Error('The video is not on this device any more. Please make it again.')
+	const there = await user.post('/videos', file)
+	Object.assign(video, { media: there.id })
+	links[there.id] = there.url
+}
 const upload = async (address, logo) => (await user.post('/media' + (logo ? '?logo=true' : ''), await toBlob(address))).id
 
 /* ---------- brands ---------- */
@@ -41,18 +51,25 @@ async function fetchPicture(url) {
 
 /* ---------- posts ---------- */
 /** Saves a post there; `action` is draft, schedule or now. Its picture is drawn here, so what goes out is what was on screen. */
-export async function savePost(post, action) {
+export async function savePost(post, action, again = false) {
 	// A draft remembers every network. What is sent goes only to accounts the API can post to; with none of those it stays a sample here.
 	const nets = action === 'draft' ? post.nets : sending(post)
 	if (!nets.length && action !== 'draft') return keepSample(post, action)
 	const brand = brandOf(post)
 	if (!brand.kit) await saveBrand(brand)
+	const { video } = post
+	if (video) await sendVideo(video)
 	const media = await upload(await toAddress(await toJpeg(draw(post.design, brand))), false)
-	const body = { action, caption: post.caption, networks: nets.map(api), brandKitId: brand.kit, design: { background: { type: 'picture', src: 'media:' + media, color: 'primary', color2: 'secondary', angle: 45, scrim: 0 }, elements: [] }, ...(action === 'schedule' && { scheduledAt: dateOf(post.day, post.time).toISOString() }) }
+	const body = { action, caption: post.caption, networks: nets.map(api), brandKitId: brand.kit, design: { background: { type: 'picture', src: 'media:' + media, color: 'primary', color2: 'secondary', angle: 45, scrim: 0 }, elements: [] }, ...(video && { videoMediaId: video.media, coverAtMs: video.at }), ...(action === 'schedule' && { scheduledAt: dateOf(post.day, post.time).toISOString() }) }
 	try {
 		const saved = post.remote ? await user.put('/posts/' + post.remote, body) : await user.post('/posts', body)
 		take(post, saved)
-	} catch (error) { user.remove('/media/' + media).catch(() => {}); throw error }
+	} catch (error) {
+		user.remove('/media/' + media).catch(() => {})
+		// The server threw the video away because no post used it for days: it is sent again from here.
+		if (video && error.code === 'not_found' && await readFile(video.id).catch(() => null)) { video.media = 0; if (!again) return savePost(post, action, true) }
+		throw error
+	}
 	// The picture of the version before this one is not needed any more.
 	if (post.media) user.remove('/media/' + post.media).catch(() => {})
 	post.media = media
@@ -72,6 +89,8 @@ function take(post, there) {
 		remote: there.id, sample: false, status: { draft: 'draft', scheduled: 'sched', publishing: 'now', published: 'done', failed: 'err' }[state] ?? 'done',
 		results: Object.fromEntries((there.results ?? []).map((r) => [short(r.network), { status: r.status.toLowerCase(), url: r.url, message: r.message }]))
 	})
+	// A while after it went out, only the cover is kept.
+	if (there.video) { links[there.video.id] = there.video.url; if (post.video?.media !== there.video.id) post.video = { id: '', film: '', long: 0, ra: '', at: there.coverAtMs ?? 0, media: there.video.id } } else if (post.video?.media) post.video = null
 	if (at) { const date = new Date(at); Object.assign(post, { day: isoDay(date), time: time(date) }) }
 }
 export async function pullPosts() {
@@ -82,7 +101,7 @@ export async function pullPosts() {
 		let post = db.posts.find((p) => p.remote === one.id)
 		if (!post) {
 			const src = one.imageUrl ? await fetchPicture(one.imageUrl) : ''
-			db.posts.push({ id: newId(), brand: (db.brands.find((b) => b.kit === one.brandKitId) ?? brandOf()).id, title: one.caption.split('\n')[0].slice(0, 60) || 'Post', design: { src, h: '', sub: '' }, caption: one.caption, nets: one.networks.map(short).filter(Boolean), day: '', time: '', status: 'draft', edited: Date.parse(one.updatedAt) || 0 })
+			db.posts.push({ id: newId(), brand: (db.brands.find((b) => b.kit === one.brandKitId) ?? brandOf()).id, title: one.caption.split('\n')[0].slice(0, 60) || 'Post', design: { src, h: '', sub: '', ...(one.video && { vid: true }) }, caption: one.caption, nets: one.networks.map(short).filter(Boolean), day: '', time: '', status: 'draft', edited: Date.parse(one.updatedAt) || 0 })
 			post = db.posts.at(-1)
 		}
 		take(post, one)

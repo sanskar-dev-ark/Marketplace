@@ -441,7 +441,7 @@ function fit(text, [, , cw, k = 1], want, width, most) {
 }
 /** `d.sc`: larger words than on a post, away from what the apps cover. `d.film`: lies over a film, so it has no ground and no picture of its own. */
 function drawClip(d, brand) {
-	const wide = ratio(d.ra) > 1, [W, H] = wide ? [400 * ratio(d.ra), 400] : [400, 400 / ratio(d.ra)]
+	const wide = ratio(d.ra) > 1, square = !wide && ratio(d.ra) > 0.9, [W, H] = wide ? [400 * ratio(d.ra), 400] : [400, 400 / ratio(d.ra)]
 	const [bg, tx, ac] = [hex(d.bg, '#2456F0'), hex(d.tx, '#FFFFFF'), hex(d.ac, '#DCE6FF')]
 	const font = FONTS[d.ft] ?? FONTS.serif, big = (d.fz ?? 100) / 100, z = (d.pz ?? 100) / 100
 	const photo = !d.film && d.pic === 'photo' && isPicture(d.ph), full = d.film || (d.ly === 'full' && photo)
@@ -453,12 +453,12 @@ function drawClip(d, brand) {
 	const half = wide && (ly === 'classic' || ly === 'band') && !d.film
 	const gap = W * (wide ? 0.07 : 0.075), room = half ? W * 0.45 : ly === 'stack' ? W - gap * 2.1 : W - gap * 2
 	const x = al === 'l' ? gap : al === 'r' ? gap + room : half ? gap + room / 2 : W / 2
-	const top = fit(d.h, font, { stack: 82, band: wide ? 62 : 58, full: 62 }[ly] * big || (wide ? 62 : 71) * big, room, ly === 'band' && !wide ? 2 : ly === 'full' ? 3 : 4)
+	const top = fit(d.h, font, { stack: 82, band: wide ? 62 : 58, full: 62 }[ly] * big || (wide ? 62 : square ? 54 : 71) * big, room, ly === 'band' && !wide ? 2 : ly === 'full' ? 3 : 4)
 	const low = fit(d.sub, PLAIN, 23, room, 2), space = top.high && low.high ? 11 : 0, high = top.high + space + low.high
 	const mark = d.end ? 83 : 0
 	let y, on = [tx, ac], P = null
-	if (ly === 'full') { y = H * (wide ? 0.9 : 0.775) - high; on = ['#FFFFFF', '#FFFFFF'] } else if (ly === 'stack') y = H * (wide ? 0.5 : 0.48) - (high + (mark && mark + 24)) / 2 + (mark && mark + 24)
-	else if (half) { y = H * 0.52 - high / 2; P = [W * 0.77, H / 2, H * 0.3] } else if (ly === 'band') { y = H * 0.53 + 30; P = [W / 2, H * (d.nm ? 0.363 : 0.3), W * (d.nm ? 0.255 : 0.33)]; on = [ink(ac), ink(ac)] } else { y = H * (d.nm ? 0.23 : 0.16); const from = y + high + 22; P = [W / 2, (from + H * 0.86) / 2, Math.min(W * 0.37, (H * 0.86 - from) / 2)] }
+	if (ly === 'full') { y = H * (wide || square ? 0.9 : 0.775) - high; on = ['#FFFFFF', '#FFFFFF'] } else if (ly === 'stack') y = H * (wide ? 0.5 : 0.48) - (high + (mark && mark + 24)) / 2 + (mark && mark + 24)
+	else if (half) { y = H * 0.52 - high / 2; P = [W * 0.77, H / 2, H * 0.3] } else if (ly === 'band') { y = H * 0.53 + 30; P = square ? [W / 2, H * (d.nm ? 0.35 : 0.27), W * (d.nm ? 0.18 : 0.21)] : [W / 2, H * (d.nm ? 0.363 : 0.3), W * (d.nm ? 0.255 : 0.33)]; on = [ink(ac), ink(ac)] } else { y = H * (d.nm ? 0.23 : 0.16); const from = y + high + 22; P = [W / 2, (from + H * 0.86) / 2, Math.min(W * 0.37, (H * 0.86 - from) / 2)] }
 	if (d.film && ly !== 'stack') on = [tx, ac]
 	const dark = '#0A0F1C'
 	if (ly === 'full' && photo) {
@@ -480,7 +480,7 @@ function drawClip(d, brand) {
 	top.lines.forEach((text, i) => { inner += write('h', text, y + top.size * (0.8 + i * 1.04), top.size, th) })
 	low.lines.forEach((text, i) => { inner += write('sub', text, y + top.high + space + low.size * (0.8 + i * 1.04), low.size, ts) })
 	if (d.nm && !d.end) {
-		const s = 34, ny = H * (wide ? 0.09 : 0.145), t = words('name', brand.name, d.film || full ? '#FFFFFF' : tx, PLAIN)
+		const s = 34, ny = H * (wide ? 0.09 : square ? 0.075 : 0.145), t = words('name', brand.name, d.film || full ? '#FFFFFF' : tx, PLAIN)
 		inner += wrap('name', `<g>${badge(brand, gap, ny, s)}<text x="${n1(gap + s * 1.28)}" y="${n1(ny + s * 0.66)}" font-size="${n1(s * 0.46)}" font-weight="${t.font[1]}" font-family="${t.font[0]}" fill="${t.fill}">${esc(t.words)}</text></g>`)
 	}
 	return { W, H, bg: d.film ? 'none' : bg, inner: stack(d, W, H, inner, paper.added(W, H, on[0]) + extras(d, W, H, d.film || full ? '#FFFFFF' : ac, H * (wide ? 0.2 : 0.21), paper)), parts: paper.parts }
@@ -488,7 +488,11 @@ function drawClip(d, brand) {
 
 /** The drawing of a design for a brand: its size, its background colour and what is inside the <svg>. */
 export function draw(d, brand) {
-	if (d.src) return { W: 400, H: 400, bg: '#FFFFFF', inner: isPicture(d.src) || /^https?:\/\/[^"<>]+$/.test(d.src) ? picture(d.src, 0, 0, 400, 400, 'preserveAspectRatio="xMidYMid slice"') : '', parts: {} }
+	if (d.src) {
+		// The cover of a video has the shape of the video.
+		const [W, H] = { '9:16': [360, 640], '16:9': [640, 360] }[d.ra] ?? [400, 400]
+		return { W, H, bg: d.vid ? '#101114' : '#FFFFFF', inner: isPicture(d.src) || /^https?:\/\/[^"<>]+$/.test(d.src) ? picture(d.src, 0, 0, W, H, 'preserveAspectRatio="xMidYMid slice"') : '', parts: {} }
+	}
 	return d.sc ? drawClip(d, brand) : template(d.art) ? drawArt(d, brand) : d.art === 'kit' && d.kit ? drawKit(d, brand) : drawOwn(d, brand)
 }
 

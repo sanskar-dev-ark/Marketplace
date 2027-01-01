@@ -12,7 +12,6 @@ import { price } from '../plans'
 import FirstPlan from '../parts/FirstPlan.vue'
 import Icon from '../parts/Icon.vue'
 import PlanForm from '../parts/PlanForm.vue'
-import SampleNote from '../parts/SampleNote.vue'
 import Web from '../parts/Web.vue'
 </script>
 

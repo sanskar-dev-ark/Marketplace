@@ -1,5 +1,5 @@
 <template>
-	<Web title="Templates"><template #top><a href="/admin/new" class="btn main end"><Icon name="wand" :size="16" />Design a template</a></template>
+	<Web title="Templates">
 		<div class="page2"><section aria-label="Audiences" class="auds"><h2>Audiences</h2><button v-for="a in auds" :key="a.id" type="button" :aria-pressed="b.aud === a.id" @click="b.aud = a.id"><span class="grow">{{ a.name }}</span><span class="soft">{{ a.n }}</span></button><a href="/admin/audiences" class="blue">Manage audiences</a></section>
 			<main><div class="bar"><Seg v-model="b.show" label="Show" :options="shows" /><span class="find"><Icon name="search" :size="17" /><input v-model="b.q" type="search" class="field" aria-label="Search templates" placeholder="Search templates"></span></div>
 				<div class="as"><span class="soft">See them as</span><LookRow class="plainlooks" /></div>

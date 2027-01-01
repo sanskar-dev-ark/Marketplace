@@ -151,7 +151,7 @@ export const canEdit = (p) => can('create') && ['sched', 'draft', 'err'].include
 
 /** Opens a post, or a new design, in the editor. */
 export function edit(post) {
-	db.draft = { brand: brandById(post.brand) ? post.brand : brandOf().id, id: post.id ?? '', design: copy(post.design), caption: post.caption ?? '', nets: post.nets ? [...post.nets] : null, to: post.to ? [...post.to] : null, day: post.day ?? '', time: post.time ?? '', when: 'later', key: newId(), planned: !!(post.id && post.day), dirty: false }
+	db.draft = { brand: brandById(post.brand) ? post.brand : brandOf().id, id: post.id ?? '', design: copy(post.design), video: post.video ? { ...post.video } : null, caption: post.caption ?? '', nets: post.nets ? [...post.nets] : null, to: post.to ? [...post.to] : null, day: post.day ?? '', time: post.time ?? '', when: 'later', key: newId(), planned: !!(post.id && post.day), dirty: false }
 }
 /** A caption from the design's own words. It follows the design until the person writes one. */
 export const captionOf = (design) => { const line = `${titleOf(design)}${design.sub ? (/[?!.]$/.test(titleOf(design)) ? ' ' : '. ') + design.sub : ''}`.trim(); return `${line}${/[?!.]$/.test(line) || !line ? '' : '.'}\n\n#${brandOf().name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')}`.trim() }
@@ -162,4 +162,7 @@ export const comments = computed(() => db.comments.filter((c) => c.brand === bra
 export const fresh = computed(() => comments.value.filter((c) => c.state === 'new'))
 
 /** Keeps the small choices of one screen (its `state`) after leaving it. */
-export const remember = (name, first) => (db.screens[name] = { ...first, ...db.screens[name] })
+export function remember(name, first) {
+	db.screens[name] = { ...first, ...db.screens[name] }
+	return db.screens[name] // read again: only what comes out of `db` is watched by the page
+}

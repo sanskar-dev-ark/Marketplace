@@ -1,21 +1,21 @@
 <template>
 	<Web :title="title" back="/new">
 		<template v-if="draft" #top>
-			<span role="status" class="soft end">{{ [state, ui.done ? '' : sum].filter(Boolean).join(' · ') }}</span>
+			<span role="status" class="soft end">{{ state }}</span>
 			<button type="button" class="btn" :disabled="!!ui.busy || !!ui.done" @click="send('draft')">{{ keep }}</button>
 			<button type="button" class="btn main" :aria-disabled="!!wrong || !!ui.done" :disabled="!!ui.busy || !!ui.done" @click="send()"><Icon name="send" :size="15" />{{ ui.busy && ui.busy !== 'draft' ? 'Sending…' : action === 'now' ? 'Publish now' : 'Schedule' }}</button>
 		</template>
 		<template v-if="draft">
 			<div v-if="ui.done" role="status" class="done"><Icon name="check" bold />{{ ui.done.text }}<button v-if="ui.done.how === 'schedule'" type="button" class="btn end" @click="unsend">Undo</button><a href="/calendar" class="btn" :class="{ end: ui.done.how === 'now' }">See calendar</a></div>
-			<div style="flex: 1; display: flex; flex-wrap: wrap">
-				<main style="flex: 1 1 480px; min-width: 0; padding: 0 clamp(16px, 3vw, 40px) 40px; box-sizing: border-box"><div style="max-width: 820px; margin: 0 auto">
-					<section class="card box">
-						<div class="head" style="margin-bottom: 12px"><h2>Design</h2><span style="display: flex; gap: 2px"><button type="button" class="btn quiet icon" aria-label="Undo" :disabled="!canUndo" @click="undo"><Icon name="undo" /></button><button type="button" class="btn quiet icon" aria-label="Redo" :disabled="!canRedo" @click="redo"><Icon name="redo" /></button><a href="/new" class="btn quiet blue">Replace</a></span></div>
-						<div class="duo"><div class="pair"><Design v-if="d.src !== undefined" :d="d" style="width: 300px; flex: none; align-self: flex-start; border-radius: 12px" /><Stage v-else :key="draft.key" ref="stage" :d="d" plain tall="var(--tall)" class="beside" :edit="change" :may="may" @photo="photo" @add="ui.adding = true" /><DesignTools :on="stage" style="flex: 1 1 290px; min-width: 0" /></div></div>
-					</section>
-					<section class="card box"><CaptionBox /></section><section class="card box"><PostTo /></section><section class="card box"><WhenBox /><PostsLeft style="margin-top: 16px" /></section>
-				</div></main>
-				<aside aria-label="Preview" style="flex: 0 1 460px; min-width: 300px; box-sizing: border-box; background: #ECEEF3; border-left: 1px solid #E3E4E9; padding: 16px clamp(16px, 3vw, 36px) 40px"><div style="position: sticky; top: 80px"><Preview /></div></aside>
+			<div class="desk">
+				<main class="canvas">
+					<div v-if="draft.video && view === 'edit'" class="bar"><Seg v-model="view" label="View" :options="[['edit', 'Edit'], ['see', 'Preview']]" /><a v-if="canCut" href="/video" class="btn"><Icon name="pen" :size="15" />Edit video</a></div>
+					<div v-else class="bar"><Seg v-model="view" label="View" :options="[['edit', 'Edit'], ['see', 'Preview']]" /><span v-if="view === 'edit' && !draft.video"><button type="button" class="btn quiet icon" aria-label="Undo" title="Undo" :disabled="!canUndo" @click="undo"><Icon name="undo" /></button><button type="button" class="btn quiet icon" aria-label="Redo" title="Redo" :disabled="!canRedo" @click="redo"><Icon name="redo" /></button></span></div>
+					<Preview v-if="view === 'see'" class="see" />
+					<Player v-else-if="draft.video" :key="draft.video.id" :d="d" :video="draft.video" style="max-height: 66vh; border-radius: 14px" />
+					<template v-else><Design v-if="d.src !== undefined" :d="d" style="width: min(100%, 420px); margin: 0 auto; border-radius: 14px" /><Stage v-else :key="draft.key" ref="stage" :d="d" tall="56vh" :edit="change" :undo="undo" :redo="redo" :may="may" /><div class="tools"><DesignTools :on="stage" /></div></template>
+				</main>
+				<aside aria-label="About the post"><CaptionBox /><PostTo /><WhenBox /><PostsLeft v-if="few" /></aside>
 			</div>
 		</template>
 	</Web>
@@ -23,23 +23,27 @@
 
 <script setup>
 import { ref } from 'vue'
-import { action, canRedo, canUndo, change, d, draft, keep, may, openEditor, photo, redo, send, state, sum, title, ui, undo, unsend, wrong } from '../editor'
+import { few } from '../plans'
+import { action, canCut, canRedo, canUndo, change, d, draft, keep, may, openEditor, redo, send, state, title, ui, undo, unsend, wrong } from '../editor'
 import CaptionBox from '../parts/CaptionBox.vue'
 import Design from '../parts/Design.vue'
 import DesignTools from '../parts/DesignTools.vue'
 import Icon from '../parts/Icon.vue'
+import Player from '../parts/Player.vue'
 import PostTo from '../parts/PostTo.vue'
 import PostsLeft from '../parts/PostsLeft.vue'
 import Preview from '../parts/Preview.vue'
+import Seg from '../parts/Seg.vue'
 import Stage from '../parts/Stage.vue'
 import Web from '../parts/Web.vue'
 import WhenBox from '../parts/WhenBox.vue'
-const stage = ref()
+const stage = ref(), view = ref('edit')
 openEditor()
 </script>
 
 <style scoped>
-/* The post stays in sight while its options scroll: beside it, or under it where there is less room. */
-.duo { container-type: inline-size; } .pair { --tall: 62vh; display: flex; flex-wrap: wrap; gap: 24px; } .beside { flex: 1 1 280px; min-width: 0; align-self: flex-start; position: sticky; top: 64px; z-index: 3; padding: 12px 0; background: #fff; } @container (max-width: 593px) { .pair { --tall: 36vh; gap: 8px; } }
- .box { margin-top: 16px; padding: 16px 20px 20px; } .done { background: #E3F5EC; color: #0B6B43; padding: 12px clamp(16px, 2.5vw, 28px); display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-weight: 500; }
+.desk { flex: 1; display: flex; flex-wrap: wrap; } .canvas { flex: 1 1 460px; min-width: 0; box-sizing: border-box; padding: 16px clamp(16px, 3vw, 40px) 32px; background: #ECEEF3; } .canvas > * { max-width: 560px; margin-left: auto; margin-right: auto; }
+.bar { display: flex; align-items: center; justify-content: space-between; min-height: 36px; margin-bottom: 16px; } .tools { box-sizing: border-box; margin-top: 18px; padding: 10px 14px; border-radius: 16px; background: #fff; box-shadow: 0 10px 28px -18px rgba(16,17,20,.45); } .see { max-width: 420px; }
+aside { flex: 0 1 380px; min-width: 300px; box-sizing: border-box; display: flex; flex-direction: column; gap: 26px; padding: 20px; background: #fff; border-left: 1px solid #E3E4E9; } @media (max-width: 1040px) { aside { flex: 1 1 380px; } }
+.done { background: #E3F5EC; color: #0B6B43; padding: 12px clamp(16px, 2.5vw, 28px); display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-weight: 500; }
 </style>

@@ -9,6 +9,7 @@
 		</template>
 		<div class="notes"><Notices /></div>
 		<nav aria-label="Shortcuts" class="quick"><a v-for="(x, k) in QUICK" :key="x.to" :href="x.to" class="pop" :style="{ '--k': k }"><span :class="x.tone"><Icon :name="x.icon" :size="25" /><b v-if="x.n?.()">{{ x.n() }}</b></span>{{ x.label }}</a></nav>
+		<Suggest phone />
 		<section aria-label="Insights"><div class="head"><h2>Insights<span class="soft days">last 30 days</span></h2><a href="/results" class="blue more">See all</a></div>
 			<div class="card" style="padding: 18px 16px 6px"><Measures v-model="m" :list="[5, 0, 1].map((k) => all[k])" look="row" /><Chart :values="line(m)" :name="NAMES[m]" :posts="inWindow" :height="116" small /></div></section>
 		<section v-if="best.length" aria-label="Best posts"><div class="head"><h2>Best posts</h2><a href="/results" class="blue more">See all</a></div>
@@ -37,6 +38,7 @@ import Measures from '../parts/Measures.vue'
 import Notices from '../parts/Notices.vue'
 import Num from '../parts/Num.vue'
 import Phone from '../parts/Phone.vue'
+import Suggest from '../parts/Suggest.vue'
 
 loadOnce()
 const brand = computed(() => brandOf())

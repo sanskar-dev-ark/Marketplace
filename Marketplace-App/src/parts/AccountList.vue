@@ -1,11 +1,11 @@
 <template>
 	<div class="accs">
 		<div class="card top-row"><BrandMark :brand="brand" :size="44" /><span class="grow"><b>{{ brand.name }}</b><span class="soft">{{ on ? `Uses ${on} account${on === 1 ? '' : 's'}` : 'Uses no account yet' }}</span></span><a v-if="phone && myBrands.length > 1" href="/brands" class="btn">Switch</a></div>
-		<a v-if="can('plan')" href="/plan" class="card meter"><span class="grow"><span class="line"><b>{{ m.n }}{{ m.max == null ? '' : ` of ${m.max}` }}</b><span class="soft">accounts in use, all brands</span></span><Bar v-if="m.max != null" :p="m.p" /></span><Icon name="next" class="soft" /></a>
+		<a v-if="can('plan')" href="/plan" class="card meter"><span class="grow"><span class="line"><b>{{ m.n }}{{ m.max == null ? '' : ` of ${m.max}` }}</b><span class="soft">accounts in use</span></span><Bar v-if="m.max != null" :p="m.p" /></span><Icon name="next" class="soft" /></a>
 		<p v-if="s.message" role="status" class="says"><span class="grow">{{ s.message }}</span><button type="button" aria-label="Close message" @click="s.message = ''"><Icon name="close" /></button></p>
 
 		<section v-for="x in groups" :key="x.n" :aria-label="x.name" class="card group">
-			<div class="net"><Net :n="x.n" :size="36" /><span class="grow"><b>{{ x.name }}</b><span class="soft" :class="{ bad: x.again }">{{ x.note }}</span></span>
+			<div class="net"><Net :n="x.n" :size="36" /><span class="grow"><b>{{ x.name }}</b><span v-if="x.note" class="soft" :class="{ bad: x.again }">{{ x.note }}</span></span>
 				<button v-if="x.again" type="button" class="btn main" :disabled="s.busy" @click="signIn(x.n)">Sign in again</button>
 				<button v-else-if="x.half" type="button" class="btn main" @click="openBox('pick', x.n)">Finish</button>
 				<button v-else type="button" class="btn" :class="{ round: x.list.length }" :aria-label="x.list.length ? `Add another ${x.name} account` : `Connect ${x.name}`" @click="openBox('add', x.n)"><Icon v-if="x.list.length" name="plus" bold /><template v-else>Connect</template></button></div>
@@ -55,7 +55,7 @@ const serving = (a, id = brand.value.id) => a.brands === null || a.brands.includ
 const on = computed(() => accounts.value.filter((a) => serving(a)).length)
 const groups = computed(() => networks.value.map((x) => {
 	const list = accounts.value.filter((a) => a.n === x.n), again = list.some((a) => a.again), n = list.filter((a) => serving(a)).length
-	return { n: x.n, name: x.name, half: x.half, list, again, note: again ? 'You were signed out' : x.half ? 'Choose a page to finish' : !list.length ? 'Not connected' : `${n} of ${list.length} used by this brand` }
+	return { n: x.n, name: x.name, half: x.half, list, again, note: again ? 'You were signed out' : x.half ? 'Choose a page to finish' : !list.length ? 'Not connected' : '' }
 }))
 const one = computed(() => accounts.value.find((a) => a.id === s.id))
 const tagOf = (a) => (a.again ? ['Signed out', 'err'] : a.live ? ['Posts are sent here', 'done'] : a.real ? ['Not sending yet', 'wait'] : ['Sample', 'wait'])
@@ -73,10 +73,10 @@ async function cut() {
 </script>
 
 <style scoped>
-.accs { display: grid; gap: 14px; } b { font-weight: 600; } .top-row { display: flex; align-items: center; gap: 13px; padding: 12px 14px; line-height: 1.35; } .top-row b, .top-row .soft { display: block; } .top-row .btn { min-height: 44px; }
+.accs { display: grid; gap: 14px; } b { font-weight: 600; } .top-row { display: flex; align-items: center; gap: 13px; padding: 12px 14px; line-height: 1.35; } .top-row b, .top-row .soft { display: block; } 
 .meter { display: flex; align-items: center; gap: 12px; padding: 13px 14px 14px 16px; } .line { display: flex; align-items: baseline; gap: 7px; margin-bottom: 8px; } .line .soft { font-size: .93em; }
 .says { margin: 0; display: flex; align-items: center; gap: 10px; padding: 4px 4px 4px 16px; border-radius: 14px; background: #0B1F6B; color: #fff; font-weight: 500; } .says button { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: 0; background: none; color: #fff; cursor: pointer; }
-.group { padding: 4px 14px; } .net { display: flex; align-items: center; gap: 13px; min-height: 68px; line-height: 1.35; } .net b, .net .soft { display: block; } .net .soft { font-size: .93em; } .net .btn { min-height: 44px; } .round { width: 44px; padding: 0 !important; border-radius: 14px !important; background: #E3EBFF !important; color: #1237C4 !important; border: 0 !important; box-shadow: none !important; } .soon .net + .net { border-top: 1px solid #E3EBFF; }
+.group { padding: 4px 14px; } .net { display: flex; align-items: center; gap: 13px; min-height: 68px; line-height: 1.35; } .net b, .net .soft { display: block; } .net .soft { font-size: .93em; } .round { width: 32px; padding: 0 !important; border-radius: 14px !important; background: #E3EBFF !important; color: #1237C4 !important; border: 0 !important; box-shadow: none !important; } .soon .net + .net { border-top: 1px solid #E3EBFF; }
 .one { display: flex; align-items: center; gap: 10px; border-top: 1px solid #E3EBFF; } .name { flex: 1; min-width: 0; min-height: 66px; padding: 8px 0; border: 0; background: none; color: inherit; display: flex; align-items: center; gap: 13px; font-size: inherit; text-align: left; cursor: pointer; } .name b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; } .name .tag { margin-top: 3px; padding: 1px 9px !important; font-size: 12.5px; }
 .pic { flex: none; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #E3EBFF; color: #1237C4; font-size: 13px; font-weight: 700; } .one .switch { width: 58px; flex: none; justify-content: flex-end; } .wait { background: #FFF0BF !important; color: #5C4300 !important; }
 .pick { width: 100%; min-height: 70px; padding: 10px 14px; border: 1px solid #D5DFFA; border-radius: 16px; background: #fff; color: inherit; display: flex; align-items: center; gap: 13px; font-size: inherit; line-height: 1.4; text-align: left; cursor: pointer; } .pick:disabled { opacity: .55; cursor: default; } .pick b, .pick .soft { display: block; } .pick .soft { font-size: .93em; } .ic { flex: none; width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; border-radius: 15px; } .a { background: #DCE6FF; color: #1237C4; }

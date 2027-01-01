@@ -26,7 +26,7 @@ async function call(method, path, body, role = 'user') {
 		let response
 		try {
 			response = await fetch(session.api + '/v1' + path, {
-				method, signal: AbortSignal.timeout(200_000),
+				method, signal: AbortSignal.timeout(file && body.type === 'video/mp4' ? 900_000 : 200_000),
 				headers: { Authorization: authorization, ...(body && { 'Content-Type': file ? body.type : 'application/json' }) },
 				body: file ? body : body && JSON.stringify(body)
 			})

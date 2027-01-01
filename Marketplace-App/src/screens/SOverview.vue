@@ -1,5 +1,5 @@
 <template>
-	<Web title="Overview"><template #top><a href="/admin/new" class="btn main end"><Icon name="wand" :size="16" />Design a template</a></template>
+	<Web title="Overview">
 		<main class="wide">
 			<section class="hero"><i class="glow" aria-hidden="true" /><div class="grow"><p>{{ hello }}, {{ adm.me.name.split(' ')[0] }}</p><h2>{{ !lib.ready ? 'Opening the library' : live.length ? `${live.length} template${live.length === 1 ? '' : 's'} live for users` : 'Nothing is live yet' }}</h2><div class="sums"><a v-for="x in sums" :key="x.label" :href="x.to"><b><Num :v="x.n" /></b>{{ x.label }}</a></div></div><Fan v-if="fresh.length" :of="fresh" class="fan" /></section>
 			<LibState><div class="cols"><div class="col">
@@ -18,7 +18,6 @@ import { fresh, hello, sums, waiting } from '../overview'
 import Advice from '../parts/Advice.vue'
 import DraftRow from '../parts/DraftRow.vue'
 import Fan from '../parts/Fan.vue'
-import Icon from '../parts/Icon.vue'
 import LibState from '../parts/LibState.vue'
 import Num from '../parts/Num.vue'
 import Spread from '../parts/Spread.vue'

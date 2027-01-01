@@ -1,9 +1,9 @@
 <template>
 	<Phone title="Plan" back="/menu">
-		<template #hero><div class="top-of"><span class="soft">You are on</span><p>{{ myPlan.n }}</p><span class="soft">{{ myPlan.price ? `${price(myPlan)} a month, sample price` : 'No charge' }}</span></div></template>
+		<template #hero><div class="top-of"><span class="soft">You are on</span><p>{{ myPlan.n }}</p><span class="soft">{{ myPlan.price ? `${price(myPlan)} a month` : 'No charge' }}</span></div></template>
 		<section class="card" style="padding: 4px 14px" aria-label="What you have used"><Meters /></section>
 		<div class="head" style="margin-bottom: 10px"><h2>All plans</h2></div>
-		<PlanCards /><p class="soft" style="font-size: 15px">Sample: plans and prices are set in the admin panel, and no payment is taken yet.</p>
+		<PlanCards /><SampleNote style="margin-top: 14px">Plans and prices are examples set in the admin panel, and no payment is taken yet.</SampleNote>
 	</Phone>
 </template>
 

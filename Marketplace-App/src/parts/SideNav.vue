@@ -83,7 +83,7 @@ details { position: relative; }
 summary { cursor: pointer; }
 .place small { display: block; font-size: 13px; font-weight: 400; color: #5A5E69; }
 .mark { flex: none; width: 28px; height: 28px; border-radius: 7px; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; }
-.new { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; border-radius: 8px; font-weight: 500; line-height: 1.2; box-sizing: border-box; background: #2152F3; color: #fff; border: 1px solid #1B45D0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35); }
+.new { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 34px; border-radius: 8px; font-weight: 500; line-height: 1.2; box-sizing: border-box; background: #2152F3; color: #fff; border: 1px solid #1B45D0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 1px 2px rgba(27,69,208,.35); }
 nav { display: flex; flex-direction: column; gap: 2px; }
 nav a { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 10px; border-radius: 8px; font-weight: 500; color: #434752; background: #fff; }
 nav a[aria-current] { background: #EDF1FF; color: #1B43C9; }

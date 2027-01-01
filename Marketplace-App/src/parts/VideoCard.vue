@@ -1,13 +1,12 @@
 <template>
-	<span class="film" :class="{ wide: film.type === 'video' }"><canvas ref="el" :width="W" :height="H" role="img" :aria-label="`${KIND[film.type][0]}: ${film.clips.map((c) => c.d.h).join(', ')}`" /><span class="long">{{ lengthOf(film) }} s</span><span class="parts" aria-hidden="true"><i v-for="(c, i) in film.clips" :key="c.id" :style="{ flex: c.len }"><b :style="{ width: Math.min(1, Math.max(0, (at - startOf(c.id, film)) / c.len)) * 100 + '%' }" :data-n="i" /></i></span></span>
+	<span class="film"><canvas ref="el" :width="W" :height="H" role="img" :aria-label="`Video: ${film.clips.map((c) => c.d.h).join(', ')}`" /><span class="long">{{ sec(lengthOf(film)) }} s</span><span class="parts" aria-hidden="true"><i v-for="(c, i) in film.clips" :key="c.id" :style="{ flex: c.len }"><b :style="{ width: Math.min(1, Math.max(0, (at - startOf(c.id, film)) / c.len)) * 100 + '%' }" :data-n="i" /></i></span></span>
 </template>
 
 <script setup>
 // A video that was just made, playing by itself for as long as it is on screen. It stands still for those who asked for less motion.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { KIND } from '../create'
 import { calm } from '../gesture'
-import { holdOf, lengthOf, paint, run, sizeOf, startOf } from '../video'
+import { holdOf, lengthOf, paint, run, sec, sizeOf, startOf } from '../video'
 const props = defineProps({ film: { type: Object, required: true } })
 const el = ref(), at = ref(0)
 const W = computed(() => sizeOf(props.film)[0] / 2), H = computed(() => sizeOf(props.film)[1] / 2)

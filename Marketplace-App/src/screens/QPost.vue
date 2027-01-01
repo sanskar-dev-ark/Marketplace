@@ -1,6 +1,6 @@
 <template>
 	<Phone :title="done ? 'Posted' : p ? STATUS[statusOf(p)] : 'Post'" :back="route.query.day ? `/calendar/day?d=${p?.day || route.query.day}` : p?.status === 'draft' ? '/drafts' : done ? '/results' : '/home'">
-		<template v-if="p" #hero><div class="show"><div class="float"><Design :data-art="p.id" class="lead" :d="p.design" fit /></div><h2>{{ p.title }}</h2><div class="soft">{{ whenOf(p) }}</div></div></template>
+		<template v-if="p" #hero><div class="show"><Player v-if="p.video" :key="p.id" :d="p.design" :video="p.video" class="film" /><div v-else class="float"><Design :data-art="p.id" class="lead" :d="p.design" fit /></div><h2>{{ p.title }}</h2><div class="soft">{{ whenOf(p) }}</div></div></template>
 		<template v-if="p">
 			<div v-for="[n, r] in bad" :key="n" role="status" class="fail"><span class="grow">{{ NETWORK[n] }}: {{ r.message || 'the post did not go out' }}</span></div>
 			<div class="card" style="padding: 16px"><span class="soft">{{ done ? 'Posted to' : 'Posting to' }}</span><div class="where"><component :is="resultOf(p, a)?.url ? 'a' : 'span'" v-for="a in goesTo(p)" :key="a.id" :href="resultOf(p, a)?.url" target="_blank" rel="noopener noreferrer"><Net :n="a.n" :size="24" /><span>{{ a.name }}</span></component><span v-if="!goesTo(p).length" class="soft">Nowhere yet</span></div><p style="margin: 10px 0 0; white-space: pre-line; overflow-wrap: anywhere">{{ p.caption }}</p></div>
@@ -16,7 +16,7 @@
 		</template>
 		<p v-else class="none">This post is not here any more.</p>
 		<template v-if="p && can('create')" #foot>
-			<div v-if="canEdit(p)" style="display: flex; gap: 10px"><button type="button" class="btn icon" style="width: 52px; min-height: 50px" aria-label="Delete post" @click="gone"><Icon name="trash" :size="20" /></button><button v-if="p.status === 'err'" type="button" class="btn grow" @click="retry(p)">Try again</button><button type="button" class="btn grow" :class="{ main: p.status !== 'draft' }" @click="editPost(p)">{{ p.status === 'draft' ? 'Edit' : 'Edit post' }}</button><button v-if="p.status === 'draft'" type="button" class="btn main grow" @click="planDraft(p)">Schedule</button></div>
+			<div v-if="canEdit(p)" style="display: flex; gap: 10px"><button type="button" class="btn icon" style="width: 48px" aria-label="Delete post" @click="gone"><Icon name="trash" :size="20" /></button><button v-if="p.status === 'err'" type="button" class="btn grow" @click="retry(p)">Try again</button><button type="button" class="btn grow" :class="{ main: p.status !== 'draft' }" @click="editPost(p)">{{ p.status === 'draft' ? 'Edit' : 'Edit post' }}</button><button v-if="p.status === 'draft'" type="button" class="btn main grow" @click="planDraft(p)">Schedule</button></div>
 			<button v-else-if="can('create')" type="button" class="btn dark all" @click="again(p)">Post again</button>
 		</template>
 	</Phone>
@@ -35,6 +35,7 @@ import Design from '../parts/Design.vue'
 import Icon from '../parts/Icon.vue'
 import Net from '../parts/Net.vue'
 import Phone from '../parts/Phone.vue'
+import Player from '../parts/Player.vue'
 const route = useRoute()
 const p = computed(() => postById(route.query.id))
 const done = computed(() => p.value && statusOf(p.value) === 'done')
@@ -49,7 +50,7 @@ const gone = () => { const day = p.value.day; remove(p.value); go(day ? `/calend
 
 <style scoped>
 /* The picture hangs in the blue and sways a little. */
-.show { text-align: center; } .float { display: inline-block; margin: 2px 0 16px; } .lead { height: 218px; max-width: 100%; border-radius: 24px; box-shadow: 0 26px 44px -20px rgba(4,14,66,.85); } .show h2 { font-size: 25px; line-height: 1.15; overflow-wrap: anywhere; } .show .soft { margin-top: 5px; }
+.show { text-align: center; } .film { max-height: 46dvh; margin: 2px auto 16px; border-radius: 22px; } .float { display: inline-block; margin: 2px 0 16px; } .lead { height: 218px; max-width: 100%; border-radius: 24px; box-shadow: 0 26px 44px -20px rgba(4,14,66,.85); } .show h2 { font-size: 25px; line-height: 1.15; overflow-wrap: anywhere; } .show .soft { margin-top: 5px; }
 @media (prefers-reduced-motion: no-preference) { .float { animation: sway 7s ease-in-out infinite; } @keyframes sway { 50% { transform: translateY(-6px) rotate(-1.2deg); } } }
 b { font-weight: 600; } .where { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .where > :not(.soft) { max-width: 100%; box-sizing: border-box; min-height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px 0 6px; border-radius: 99px; background: #F1F5FF; font-size: 15px; font-weight: 500; } .where > * > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .fail { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: #FEECEA; color: #B42318; font-size: 15px; font-weight: 500; }
 .pick, .ms { display: flex; gap: 8px; margin-top: 16px; } .pick button, .ms button { border: 0; border-radius: 18px; background: #fff; box-shadow: var(--lift); color: #0D1533; transition: transform .25s cubic-bezier(.3, 1.8, .5, 1); font-size: 14px; cursor: pointer; } .pick button { min-width: 52px; height: 44px; display: flex; align-items: center; justify-content: center; font-weight: 500; } :is(.pick, .ms) button:active { transform: scale(.94); } [aria-pressed="true"] { box-shadow: inset 0 0 0 2px #2152F3 !important; background: #EAF0FF !important; }

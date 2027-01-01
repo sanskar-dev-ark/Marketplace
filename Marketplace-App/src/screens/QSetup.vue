@@ -5,7 +5,7 @@
 		<template #hero><div v-if="n === 1" class="hi"><p>A few seconds, and you can make your first post.</p></div><div v-else class="stage"><Design v-for="(d, i) in designs" :key="i" :d="d" :brand="shown" style="flex: none; width: 158px; border-radius: 20px; box-shadow: 0 20px 30px -16px rgba(4,14,66,.8)" /></div></template>
 		<form v-if="n === 1" id="me" class="stack" style="gap: 22px" @submit.prevent="next">
 			<div><label class="label" for="nm">Your name</label><input id="nm" v-model="me.name" class="field" maxlength="40" autocomplete="name" @input="error = ''"></div>
-			<div><label class="label" for="em">Email or phone</label><input id="em" v-model="me.email" class="field" maxlength="80" autocomplete="username" autocapitalize="off" @input="error = ''"><p class="soft" style="margin: 8px 0 0; font-size: 15px">You log in with this. Trial: sign-in is not connected yet, so no code is sent.</p></div>
+			<div><label class="label" for="em">Email or phone</label><input id="em" v-model="me.email" class="field" maxlength="80" autocomplete="username" autocapitalize="off" @input="error = ''"><SampleNote label="Trial" style="margin-top: 10px">Sign-in is not connected yet, so no code is sent.</SampleNote></div>
 			<div v-if="error" role="alert" class="bad">{{ error }}</div>
 			<p class="soft" style="margin: 0">Already have an account? <a href="/login" class="blue" style="display: inline-block; padding: 10px 4px">Log in</a></p>
 		</form>

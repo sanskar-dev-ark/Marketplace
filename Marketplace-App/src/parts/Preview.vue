@@ -4,9 +4,9 @@
 		<article>
 			<div v-if="ui.see !== 'g'" class="by"><BrandMark :brand="brand" :size="34" /><div style="line-height: 1.3"><b>{{ who }}</b><div v-if="ui.see !== 'ig'" class="soft" style="font-size: 13px">{{ draft.when === 'now' ? 'Just now' : whenOf(draft) }}</div></div></div>
 			<div v-if="ui.see === 'fb' || ui.see === 'li'" class="words">{{ draft.caption }}</div>
-			<Design :d="d" style="width: 100%" />
+			<Player v-if="draft.video && ui.see !== 'g'" :key="draft.video.id" :d="d" :video="draft.video" style="max-height: 62vh; border-radius: 0; background: #101114" /><Design v-else :d="ui.see === 'g' ? { ...d, vid: 0 } : d" style="width: 100%" />
 			<div v-if="ui.see !== 'g'" class="acts"><span v-for="[icon, text] in ACTS[ui.see]" :key="icon"><Icon :name="icon" :size="19" />{{ text }}</span></div>
-			<div v-if="ui.see === 'ig' || ui.see === 'g'" class="words" :style="{ paddingTop: ui.see === 'g' ? '14px' : 0 }"><b v-if="ui.see === 'ig'">{{ who }} </b>{{ draft.caption }}</div>
+			<div v-if="ui.see === 'ig' || ui.see === 'g'" class="words" :style="{ paddingTop: ui.see === 'g' ? '14px' : 0 }"><b v-if="ui.see === 'ig'">{{ who + ' ' }}</b>{{ draft.caption }}</div>
 		</article>
 	</div>
 </template>
@@ -19,6 +19,7 @@ import { NETWORK, brandOf, whenOf } from '../store'
 import BrandMark from './BrandMark.vue'
 import Design from './Design.vue'
 import Icon from './Icon.vue'
+import Player from './Player.vue'
 const brand = computed(() => brandOf())
 const on = computed(() => (draft.value.to ?? []).map(accountOf).find((a) => a.n === ui.see && !a.gone) ?? mine.value.find((a) => a.n === ui.see))
 const who = computed(() => on.value?.name.replace(/^@/, '') || (ui.see === 'ig' ? brand.value.name.toLowerCase().replace(/\s+/g, '') : brand.value.name))

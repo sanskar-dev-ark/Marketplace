@@ -1,6 +1,6 @@
 <template>
 	<Web title="Plan"><template #top><span class="soft">You are on {{ myPlan.n }}</span></template>
-		<main class="wide"><div class="two"><section class="card used" aria-label="What you have used"><h2 style="margin: 12px 0 2px">Used so far</h2><Meters /></section><section class="all" aria-label="All plans"><PlanCards /><p class="soft" style="margin: 16px 0 0">Sample: plans and prices are set in the admin panel, and no payment is taken yet.</p></section></div></main>
+		<main class="wide"><div class="two"><section class="card used" aria-label="What you have used"><h2 style="margin: 12px 0 2px">Used so far</h2><Meters /></section><section class="all" aria-label="All plans"><PlanCards /><SampleNote style="margin-top: 14px">Plans and prices are examples set in the admin panel, and no payment is taken yet.</SampleNote></section></div></main>
 	</Web>
 </template>
 

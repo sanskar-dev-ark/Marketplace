@@ -19,6 +19,8 @@ export function say(text, act = null, bad = false) {
 	clearTimeout(timer)
 	timer = setTimeout(() => { toast.text = '' }, act || bad ? 7000 : 3500)
 }
+/** An offer to undo is over once something else was changed: it would undo that instead. */
+export const settled = () => { if (toast.act?.label === 'Undo') toast.text = '' }
 export const oops = (error) => say(error.message, null, true)
 
 /** Gives a post another day or time. Goes back to the old one if the server refuses. */
@@ -76,7 +78,7 @@ export function problem(d) {
 /** Saves the editor's work: `action` is draft, schedule or now. */
 export async function finish(action) {
 	const d = db.draft
-	const made = { title: titleOf(d.design) || d.caption.slice(0, 40) || 'Post', design: copy(d.design), caption: d.caption, nets: [...(d.nets ?? [])], to: d.to ? [...d.to] : null, day: d.day || today.value, time: d.time }
+	const made = { title: titleOf(d.design) || d.caption.slice(0, 40) || 'Post', design: copy(d.design), video: d.video ?? null, caption: d.caption, nets: [...(d.nets ?? [])], to: d.to ? [...d.to] : null, day: d.day || today.value, time: d.time }
 	// A draft has a day only when one was chosen.
 	if (action === 'draft' && (!d.planned || d.when === 'now')) Object.assign(made, { day: '', time: '' })
 	let post = db.posts.find((p) => p.id === d.id && ['sched', 'draft'].includes(p.status))

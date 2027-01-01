@@ -2,6 +2,5 @@
 
 <script setup>
 import CompanyForm from '../parts/CompanyForm.vue'
-import SampleNote from '../parts/SampleNote.vue'
 import Web from '../parts/Web.vue'
 </script>

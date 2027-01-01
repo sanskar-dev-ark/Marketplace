@@ -7,7 +7,7 @@
 		<form v-if="tab === 'is'" class="stack" style="gap: 16px" @submit.prevent="save">
 			<div><label class="label" :for="id + 'n'">App name</label><input :id="id + 'n'" v-model="f.n" class="field" maxlength="30"></div>
 			<div><label class="label" :for="id + 's'">Website</label><input :id="id + 's'" v-model="f.site" class="field" inputmode="url" autocapitalize="off" maxlength="200" placeholder="https://"></div>
-			<div><label class="label" :for="id + 'b'">“Back to the app” opens</label><input :id="id + 'b'" v-model="f.back" class="field" inputmode="url" autocapitalize="off" maxlength="200" placeholder="https://" :aria-describedby="id + 'h'"><p :id="id + 'h'" class="soft help">Only this address is ever used to send people back.</p></div>
+			<div><label class="label" :for="id + 'b'">“Back to the app” opens</label><input :id="id + 'b'" v-model="f.back" class="field" inputmode="url" autocapitalize="off" maxlength="200" placeholder="https://" :aria-describedby="id + 'h'"><p :id="id + 'h'" class="soft help">The only address people are sent back to.</p></div>
 			<div class="two"><div><span class="label">Logo</span><label class="btn"><Icon name="upload" />{{ a.logo ? 'Replace' : 'Upload' }}<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" aria-label="Upload the logo" @change="logo"></label></div><div><label class="label" :for="id + 'c'">Colour</label><span class="dye"><i :style="{ background: f.color }" />{{ f.color.toUpperCase() }}<input :id="id + 'c'" v-model="f.color" type="color"></span></div></div>
 			<p v-if="error" role="alert" class="bad" style="margin: 0">{{ error }}</p>
 			<button class="btn main" :disabled="!dirty">Save changes</button>

@@ -1,4 +1,4 @@
-<template><Web title="Design a template" back="/admin/templates"><main class="wide" style="max-width: 940px"><section class="hero"><h2>Describe it, and the AI designs it</h2><p>You pick the best one, finish it, and publish it for your users.</p></section><MakeBox /></main></Web></template>
+<template><Web title="Design a template" back="/admin/templates"><main class="wide" style="max-width: 940px"><section class="hero"><h2>Describe it, and the AI designs it</h2></section><MakeBox /></main></Web></template>
 
 <script setup>
 import MakeBox from '../parts/MakeBox.vue'

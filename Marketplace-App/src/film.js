@@ -12,6 +12,8 @@ const TURN = 0.45 // seconds in which one clip takes the place of the other
 export const MOVES = { '': 'Lively', calm: 'Calm', still: 'Still' }
 /** The moment at which everything of a clip is on screen, for a still picture of it. */
 export const holdOf = (c) => Math.min(c.len - 0.1, 1.8)
+/** Seconds as they are shown: 3 s, 2.7 s. */
+export const sec = (x) => Math.round(x * 10) / 10
 
 /* ---------- pieces as pictures ---------- */
 let changed = () => {}

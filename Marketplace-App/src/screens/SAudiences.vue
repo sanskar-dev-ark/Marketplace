@@ -1,6 +1,6 @@
 <template>
 	<Web title="Audiences"><template #top><button type="button" class="btn main end" @click="box = {}"><Icon name="plus" :size="16" />New audience</button></template>
-		<main class="wide"><p class="soft" style="margin: 0; font-size: 15px; max-width: 640px">The AI reads these notes when it designs a template or writes for a business of that kind. Users never see them.</p><LibState><div class="grid"><AudCard v-for="(a, i) in lib.audiences" :key="a.id" :a="a" :tone="i" @edit="box = a" /><button type="button" class="new" @click="box = {}"><Icon name="plus" :size="20" bold />New audience</button></div></LibState></main>
+		<main class="wide"><p class="soft" style="margin: 0; font-size: 15px; max-width: 640px">Notes for the AI. Users never see them.</p><LibState><div class="grid"><AudCard v-for="(a, i) in lib.audiences" :key="a.id" :a="a" :tone="i" @edit="box = a" /><button type="button" class="new" @click="box = {}"><Icon name="plus" :size="20" bold />New audience</button></div></LibState></main>
 		<Transition name="rise"><AudBox v-if="box" :of="box" @close="box = null" /></Transition>
 	</Web>
 </template>

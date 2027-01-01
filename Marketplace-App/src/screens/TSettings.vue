@@ -3,5 +3,4 @@
 <script setup>
 import CompanyForm from '../parts/CompanyForm.vue'
 import Phone from '../parts/Phone.vue'
-import SampleNote from '../parts/SampleNote.vue'
 </script>
